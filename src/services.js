@@ -133,7 +133,7 @@ function updateSettings(patch) {
     patch.webhooks = patch.webhooks.filter((h) => h && h.url).map((h) => {
       if (!/^https:\/\//i.test(h.url)) throw new AppError(`Webhook URL must start with https:// (${h.url})`);
       const events = (h.events || ['*']).filter((e) => e === '*' || WEBHOOK_EVENTS.includes(e));
-      return { url: String(h.url).trim(), events: events.length ? events : ['*'] };
+      return { url: safeUrl, events: events.length ? events : ['*'] };
     });
   }
   if ('commission_basis' in patch && !['profit', 'revenue'].includes(patch.commission_basis)) throw new AppError('commission_basis must be profit or revenue');
