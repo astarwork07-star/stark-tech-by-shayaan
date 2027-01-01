@@ -160,6 +160,8 @@ async function handleApi(request, path, ip = '') {
       c.user = bearer ? A.checkApiKey(auth.slice(7).trim()) : A.readSession(cookie);
       if (!c.user) return json({ error: 'Not signed in' }, 401);
       if (rank[c.user.role] < rank[route.access]) return json({ error: `Requires ${route.access} role` }, 403);
+      // Integration keys are deliberately read-only: staff must use their signed-in session for changes.
+      if (c.user.api_key_read_only && !['GET', 'HEAD'].includes(request.method)) return json({ error: 'API keys are read-only. Sign in to the shop dashboard to make changes.' }, 403);
       // Cookie-authenticated writes must come from our own pages (CSRF protection).
       if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
     } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
