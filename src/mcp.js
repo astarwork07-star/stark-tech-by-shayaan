@@ -1,5 +1,5 @@
 // MCP server: lets Claude, ChatGPT and other AI assistants work with the shop's data.
-// Endpoint: POST /mcp   (Authorization: Bearer orp_...)   or   /mcp/<api-key>  for clients that only take a URL.
+// Endpoint: POST /mcp (Authorization: Bearer orp_...). Keys are never accepted in URL paths.
 // Uses web-standard Request/Response, so it runs unchanged on Node.js and Cloudflare Workers.
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { WebStandardStreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js');
@@ -147,7 +147,7 @@ function buildServer(actor) {
 
 const rpcError = (status, code, message) => new Response(JSON.stringify({ jsonrpc: '2.0', error: { code, message }, id: null }), { status, headers: { 'Content-Type': 'application/json' } });
 
-// path is "/mcp" or "/mcp/<key>"
+// API keys are accepted only in the Authorization header to avoid URL/log/referrer leakage.
 async function handleMcp(request, path) {
   // Always consume the body before answering early (Cloudflare requires it).
   const drain = () => request.arrayBuffer().catch(() => {});
