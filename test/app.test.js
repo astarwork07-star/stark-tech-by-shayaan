@@ -49,6 +49,12 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
 
   const part = (await call('POST', '/api/items', { name: 'iPhone 13 Screen', cost: 50, price: 120, stock: 3, min_stock: 2 })).body;
   assert.equal(part.stock, 3);
+  await t.test('non-GST billing never applies tax', async () => {
+    assert.equal((await call('PUT', '/api/settings', { tax_rate: 18 })).status, 400);
+    const invoice = (await call('POST', '/api/invoices', { lines: [{ description: 'Repair service', qty: 1, unit_price: 100, taxable: true }] })).body;
+    assert.equal(invoice.tax, 0);
+    assert.equal(invoice.total, 100);
+  });
   const cust = (await call('POST', '/api/customers', { first_name: 'Ana', phone: '713-555-0100' })).body;
   const tk = (await call('POST', '/api/tickets', { customer_id: cust.id, brand: 'Apple', model: 'iPhone 13', issue: 'cracked' })).body;
   assert.match(tk.number, /^STARK-REP-\d+/);
