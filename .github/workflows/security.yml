@@ -31,6 +31,10 @@ jobs:
         run: npm ci
       - name: Apply non-breaking security updates
         run: npm audit fix
+      - name: Pin patched WebSocket dependency
+        run: |
+          npm pkg set 'overrides.ws=^8.23.4'
+          npm install
       - name: Verify tests
         run: npm test
       - name: Verify production dependency audit
