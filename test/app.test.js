@@ -280,6 +280,13 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     // 5. device passcodes never reach the AI assistant
     const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916', serial: 'IMEI-TEST-998877' })).body;
     const key = (await call('POST', '/api/api-keys', { name: 'pc' })).body.key;
+    const integrationTicket = await fetch(base + `/api/tickets/${pc.id}`, { headers: { Authorization: `Bearer ${key}` } }).then((r) => r.json());
+    for (const privateValue of ['482916', 'IMEI-TEST-998877', pc.tracking_code]) {
+      assert.ok(!JSON.stringify(integrationTicket).includes(privateValue), 'REST API key response leaked private device data');
+    }
+    for (const field of ['passcode', 'serial', 'tracking_code', 'customer_phone', 'customer_email']) {
+      assert.equal(Object.hasOwn(integrationTicket, field), false, `REST API key response exposed ${field}`);
+    }
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     for (const [name, args] of [['get_ticket', { ticket: pc.number }], ['fetch', { id: `ticket:${pc.id}` }], ['list_tickets', {}]]) {
