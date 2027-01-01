@@ -78,17 +78,17 @@ const now = () => new Date().toISOString();
 
 // ---------------------------------------------------------------- settings
 const DEFAULT_SETTINGS = {
-  store_name: 'My Repair Shop',
+  store_name: 'STARK TECH BY SHAYAAN',
   store_phone: '',
   store_email: '',
   store_address: '',
   store_hours: 'Mon–Sat 10:00–19:00',
-  currency: 'USD',
-  timezone: 'America/Chicago',
-  tax_rate: 8.25,
-  ticket_prefix: 'T-',
-  invoice_prefix: 'INV-',
-  po_prefix: 'PO-',
+  currency: 'INR',
+  timezone: 'Asia/Kolkata',
+  tax_rate: 0,
+  ticket_prefix: 'STARK-REP-',
+  invoice_prefix: 'STARK-INV-',
+  po_prefix: 'STARK-PO-',
   default_warranty_days: 90,
   diagnostic_fee: 30,
   ticket_statuses: [
@@ -101,7 +101,7 @@ const DEFAULT_SETTINGS = {
   terms: 'We are not responsible for data loss. Devices not collected within 60 days may be recycled. Repairs carry a warranty on parts and labor for the stated period; physical or liquid damage voids warranty.',
   public_url: '',
   p4c_enabled: true,
-  // The utm_* tag only names the source of the visit (OpenRepairPOS). It carries nothing about the shop.
+  // The utm_* tag only names the source of the visit (STARK TECH BY SHAYAAN). It carries nothing about the shop.
   p4c_search_url: 'https://parts4cells.com/catalogsearch/result/?q={query}&utm_source=openrepairpos&utm_medium=referral&utm_campaign=app_parts_links',
   p4c_account_email: '',
   repair_types: ['Screen replacement', 'Battery replacement', 'Charging port', 'Back glass', 'Camera', 'Water damage', 'Diagnostics', 'Data recovery', 'Software', 'Other'],
