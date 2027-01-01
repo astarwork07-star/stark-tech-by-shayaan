@@ -15,11 +15,12 @@ const add = (method, path, access, fn) => {
 };
 
 // ---- public (no login)
-add('GET', '/status', 'public', () => ({ setup_required: A.needsSetup(), setup_code_required: A.needsSetup() && !!process.env.SETUP_CODE, store_name: S.getSettings().store_name }));
+add('GET', '/status', 'public', () => ({ setup_required: A.needsSetup(), setup_code_required: A.needsSetup(), setup_blocked: A.needsSetup() && !process.env.SETUP_CODE, store_name: S.getSettings().store_name }));
 add('POST', '/setup', 'public', (c) => {
   if (!A.needsSetup()) throw new S.AppError('Already set up', 403);
-  // Optional: set SETUP_CODE in the environment so only you can create the first account.
-  if (process.env.SETUP_CODE && String(c.body.setup_code || '') !== process.env.SETUP_CODE) throw new S.AppError('Wrong setup code', 403);
+  // Fail closed: first-owner setup is disabled until a private setup secret is configured.
+  if (!process.env.SETUP_CODE) throw new S.AppError('Owner setup is locked. Configure the SETUP_CODE secret in the server environment first.', 503);
+  if (String(c.body.setup_code || '') !== process.env.SETUP_CODE) throw new S.AppError('Wrong setup code', 403);
   const { store_name, sample_data, timezone, setup_code, ...user } = c.body;
   const u = A.saveUser({ name: user.name, email: user.email, password: user.password, role: 'admin' });
   const patch = {};
