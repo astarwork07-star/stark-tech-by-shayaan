@@ -204,6 +204,7 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     const key = (await call('POST', '/api/api-keys', { name: 'test' })).body.key;
     // API key also works on REST
     assert.equal((await call('GET', '/api/tickets', null, { cookie: '', authorization: `Bearer ${key}` })).status, 200);
+    assert.equal((await call('POST', '/api/customers', { first_name: 'Blocked' }, { cookie: '', authorization: `Bearer ${key}` })).status, 403, 'API keys cannot write customer data');
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     const tools = (await client.listTools()).tools.map((x) => x.name);
@@ -211,7 +212,8 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     const res = await client.callTool({ name: 'list_tickets', arguments: { open_only: false } });
     assert.ok(res.content[0].text.includes(tk.number));
     const made = await client.callTool({ name: 'create_ticket', arguments: { new_customer: { first_name: 'Bo', phone: '1' }, issue: 'battery', brand: 'Samsung' } });
-    assert.ok(!made.isError, made.content[0].text);
+    assert.ok(made.isError, 'read-only API key must not create tickets');
+    assert.match(made.content[0].text, /read-only/i);
     const err = await client.callTool({ name: 'update_ticket_status', arguments: { ticket_id: tk.id, status: 'Nope' } });
     assert.ok(err.isError);
     await client.close();
