@@ -278,13 +278,15 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.ok(!(await call('GET', '/api/items?q=NEW-1')).body.some((x) => x.sku === 'NEW-1'), 'import must be all-or-nothing');
 
     // 5. device passcodes never reach the AI assistant
-    const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916' })).body;
+    const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916', serial: 'IMEI-TEST-998877' })).body;
     const key = (await call('POST', '/api/api-keys', { name: 'pc' })).body.key;
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     for (const [name, args] of [['get_ticket', { ticket: pc.number }], ['fetch', { id: `ticket:${pc.id}` }], ['list_tickets', {}]]) {
       const r = await client.callTool({ name, arguments: args });
       assert.ok(!JSON.stringify(r).includes('482916'), `${name} leaked the passcode`);
+      assert.ok(!JSON.stringify(r).includes('IMEI-TEST-998877'), `${name} leaked the device identifier`);
+      assert.ok(!JSON.stringify(r).includes(pc.tracking_code), `${name} leaked the tracking token`);
     }
     await client.close();
   });
