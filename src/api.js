@@ -131,7 +131,7 @@ const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(';').map
 // tracking bearer tokens or direct customer/seller contact and identity data to integrations.
 const INTEGRATION_PRIVATE_FIELDS = new Set([
   'passcode', 'serial', 'imei1', 'imei2', 'tracking_code', 'signature',
-  'phone', 'email', 'address', 'seller_name', 'seller_phone', 'seller_address',
+  'phone', 'email', 'address', 'customer_phone', 'customer_email', 'customer_name', 'seller_name', 'seller_phone', 'seller_address',
   'seller_id_type', 'seller_id_last4', 'buyer_name', 'buyer_phone',
 ]);
 function redactIntegrationData(value) {
