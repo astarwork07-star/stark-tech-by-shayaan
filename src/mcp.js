@@ -152,8 +152,9 @@ async function handleMcp(request, path) {
   // Always consume the body before answering early (Cloudflare requires it).
   const drain = () => request.arrayBuffer().catch(() => {});
   if (request.method !== 'POST') { await drain(); return rpcError(405, -32000, 'Use POST'); }
-  const key = path.split('/')[2] || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const actor = A.checkApiKey(decodeURIComponent(key));
+  const auth = request.headers.get('authorization') || '';
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  const actor = path === '/mcp' && match ? A.checkApiKey(match[1].trim()) : null;
   if (!actor) { await drain(); return rpcError(401, -32001, 'Missing or invalid API key. Create one in OpenRepairPOS → Settings → AI & API.'); }
   try {
     // Stateless: a fresh server + transport per request, so it scales and survives restarts.
