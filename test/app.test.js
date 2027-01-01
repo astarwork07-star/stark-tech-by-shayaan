@@ -39,7 +39,7 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
   assert.equal(part.stock, 3);
   const cust = (await call('POST', '/api/customers', { first_name: 'Ana', phone: '713-555-0100' })).body;
   const tk = (await call('POST', '/api/tickets', { customer_id: cust.id, brand: 'Apple', model: 'iPhone 13', issue: 'cracked' })).body;
-  assert.match(tk.number, /^T-\d+/);
+  assert.match(tk.number, /^STARK-REP-\d+/);
 
   await t.test('attaching a part reserves stock and shows low stock', async () => {
     await call('POST', `/api/tickets/${tk.id}/items`, { item_id: part.id });
