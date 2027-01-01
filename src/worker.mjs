@@ -1,4 +1,4 @@
-// OpenRepairPOS on Cloudflare (the one-click "Deploy to Cloudflare" version).
+// STARK TECH BY SHAYAAN on Cloudflare (the one-click "Deploy to Cloudflare" version).
 // Static files (public/) are served by Cloudflare directly; API, MCP and tracking pages come here.
 // All data lives in one Durable Object with built-in SQLite — one shop per deployment, no database to set up.
 import { DurableObject } from 'cloudflare:workers';
