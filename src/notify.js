@@ -37,7 +37,8 @@ async function postWebhook(url, payload) {
     const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
     headers['X-OpenRepairPOS-Signature'] = 'sha256=' + [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
-  const target = validateWebhookUrl(url);\n  const r = await fetch(target, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(10000) });
+  const target = validateWebhookUrl(url);
+  const r = await fetch(target, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`webhook ${url} answered ${r.status}`);
 }
 function webhook(url, payload) {
