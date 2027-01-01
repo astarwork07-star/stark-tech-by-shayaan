@@ -128,7 +128,7 @@ function checkApiKey(key) {
   const k = get('SELECT * FROM api_keys WHERE key_hash = ?', sha(key));
   if (!k) return null;
   run('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', k.id);
-  return { id: null, name: `API: ${k.name}`, role: 'manager', api_key_id: k.id };
+  return { id: null, name: `API: ${k.name}`, role: 'manager', api_key_id: k.id, api_key_read_only: true };
 }
 
 module.exports = { makeSession, readSession, endSessions, login, needsSetup, listUsers, saveUser, createApiKey, listApiKeys, deleteApiKey, checkApiKey, ROLES };
