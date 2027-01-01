@@ -162,10 +162,11 @@ async function route() {
     if (m) {
       main.innerHTML = '<div class="muted">Loading…</div>';
       try { await fn(main, ...m.slice(1)); } catch (e) { if (e.message !== 'Signed out') main.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+      animateView(main);
       return;
     }
   }
-  main.innerHTML = '<div class="card empty">Page not found</div>';
+  main.innerHTML = '<div class="card empty">Page not found</div>'; animateView(main);
 }
 const pageTop = (title, actions = '') => `<div class="top"><div class="row"><button class="btn sm menu-btn" data-action="menu" aria-label="Menu">☰</button><h1>${title}</h1></div><div class="actions">${actions}</div></div>`;
 
