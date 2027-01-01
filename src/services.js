@@ -131,7 +131,8 @@ function updateSettings(patch) {
   if ('webhooks' in patch) {
     if (!Array.isArray(patch.webhooks)) throw new AppError('webhooks must be a list');
     patch.webhooks = patch.webhooks.filter((h) => h && h.url).map((h) => {
-      if (!/^https:\/\//i.test(h.url)) throw new AppError(`Webhook URL must start with https:// (${h.url})`);
+      let safeUrl;
+      try { safeUrl = notify.validateWebhookUrl(h.url); } catch (e) { throw new AppError(e.message); }
       const events = (h.events || ['*']).filter((e) => e === '*' || WEBHOOK_EVENTS.includes(e));
       return { url: safeUrl, events: events.length ? events : ['*'] };
     });
