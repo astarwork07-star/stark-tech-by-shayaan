@@ -85,6 +85,11 @@ add('POST', '/items/:id/adjust', 'manager', (c) => S.adjustStock({ ...c.body, it
 add('POST', '/items/:id/serials', 'manager', (c) => S.addSerials({ item_id: c.id, serials: c.body.serials || [] }, c.user));
 add('POST', '/stock-count', 'manager', (c) => S.stockCount(c.body, c.user));
 
+add('GET', '/used-phones', 'tech', (c) => S.listUsedPhones(c.query));
+add('POST', '/used-phones', 'manager', (c) => S.saveUsedPhone(c.body, null, c.user));
+add('GET', '/used-phones/:id', 'tech', (c) => S.getUsedPhone(c.id));
+add('PUT', '/used-phones/:id', 'manager', (c) => S.saveUsedPhone(c.body, c.id, c.user));
+add('POST', '/used-phones/:id/sell', 'manager', (c) => S.sellUsedPhone(c.id, c.body, c.user));
 add('GET', '/prices', 'tech', (c) => S.listPrices(c.query));
 add('POST', '/prices', 'manager', (c) => S.savePrice(c.body));
 add('PUT', '/prices/:id', 'manager', (c) => S.savePrice(c.body, c.id));
