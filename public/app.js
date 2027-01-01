@@ -128,7 +128,7 @@ const ROUTES = [
   [/^\/reports$/, pageReports], [/^\/settings(?:\/(\w+))?$/, pageSettings],
 ];
 window.addEventListener('hashchange', () => ME && route());
-function shell() {
+function animateView(root = document) {\n  if (!window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n  const items = [...root.querySelectorAll('.top, .card, .stat, .lane')];\n  if (!items.length) return;\n  window.gsap.fromTo(items, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .42, stagger: .045, ease: 'power2.out', clearProps: 'transform' });\n}\nfunction shell() {
   if ($('#main')) return $('#main');
   $('#app').innerHTML = `<div class="shell">
     <aside class="side" id="side"><div class="logo"><i></i>${esc(S.store_name)}</div>
