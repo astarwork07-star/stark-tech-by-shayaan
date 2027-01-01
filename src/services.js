@@ -85,7 +85,7 @@ const DEFAULT_SETTINGS = {
   store_hours: 'Mon–Sat 10:00–19:00',
   currency: 'INR',
   timezone: 'Asia/Kolkata',
-  tax_rate: 0,
+  tax_rate: 0, // Non-GST business: tax is disabled in this build.
   ticket_prefix: 'STARK-REP-',
   invoice_prefix: 'STARK-INV-',
   po_prefix: 'STARK-PO-',
@@ -153,6 +153,7 @@ function updateSettings(patch) {
     if (bad.length) patch[k] = cur[k].filter((x) => statuses.includes(x));
   }
   for (const k of ['tax_rate', 'default_warranty_days', 'diagnostic_fee']) if (k in patch) { patch[k] = num(patch[k]); if (patch[k] < 0) throw new AppError(`${k} cannot be negative`); }
+  if ('tax_rate' in patch && patch.tax_rate !== 0) throw new AppError('Tax is disabled for this non-GST business. Keep tax_rate at 0.');
   if ('timezone' in patch) { try { new Intl.DateTimeFormat('en-US', { timeZone: patch.timezone }); } catch { throw new AppError('Unknown time zone'); } }
   if ('currency' in patch) { patch.currency = String(patch.currency).trim().toUpperCase(); if (!/^[A-Z]{3}$/.test(patch.currency)) throw new AppError('Currency must be a 3-letter code like USD'); }
   if ('public_url' in patch && patch.public_url && !/^https?:\/\/[^\s"'<>]+$/i.test(patch.public_url)) throw new AppError('Public URL must start with https://');
@@ -612,10 +613,10 @@ function createInvoice({ customer_id = null, ticket_id = null, lines = [], disco
       return {
         item_id: item?.id || null, description: String(l.description || item?.name || 'Item'), qty: l.from_ticket ? num(l.qty, 1) : posQty(l.qty ?? 1),
         unit_price: Math.max(0, money(l.unit_price ?? item?.price ?? 0)), unit_cost: Math.max(0, num(l.unit_cost ?? item?.cost ?? 0)),
-        taxable: l.taxable ?? item?.taxable ?? 1 ? 1 : 0, from_ticket: !!l.from_ticket,
+        taxable: 0, from_ticket: !!l.from_ticket,
       };
     });
-    const totals = calcTotals(norm, discount, Number(s.tax_rate) || 0);
+    const totals = calcTotals(norm, discount, 0); // Non-GST business: never collect tax.
     const number = nextNumber('invoices', s.invoice_prefix);
     const r = run('INSERT INTO invoices (number, customer_id, ticket_id, subtotal, discount, tax, total, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)',
       number, customer_id, ticket_id, totals.subtotal, totals.discount, totals.tax, totals.total, notes, actor?.id || null);
