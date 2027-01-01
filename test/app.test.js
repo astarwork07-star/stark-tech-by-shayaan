@@ -78,6 +78,7 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.ok(!JSON.stringify(pub).includes('passcode'));
     assert.equal(Object.hasOwn(pub, 'tracking_code'), false);
     assert.equal(Object.hasOwn(pub, 'customer_phone'), false);
+    assert.equal(Object.hasOwn(pub, 'issue'), false, 'public tracking must not expose customer-reported issue details');
   });
 
   await t.test('invoice from ticket does not double-deduct stock; payment marks paid', async () => {
