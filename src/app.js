@@ -6,7 +6,7 @@ const { handleMcp } = require('./mcp');
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
-  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Frame-Options': 'DENY',\n  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',\n  'Cross-Origin-Opener-Policy': 'same-origin',
   // Only our own scripts may run; blocks injected <script> and inline event handlers.
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
 };
