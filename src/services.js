@@ -389,7 +389,8 @@ function createTicket(data, actor) {
     if (data.status && !s.ticket_statuses.includes(data.status)) throw new AppError(`Unknown status. Valid: ${s.ticket_statuses.join(', ')}`);
     checkTicketFields(data);
     const number = nextNumber('tickets', s.ticket_prefix);
-    const tracking = crypto.randomBytes(6).toString('hex');
+    // High-entropy bearer token for public customer tracking links (192 bits).
+    const tracking = crypto.randomBytes(24).toString('hex');
     const r = run(
       `INSERT INTO tickets (number, customer_id, status, priority, assigned_to, due_date, device_type, brand, model, serial,
                             passcode, issue, pre_checklist, estimate, warranty_days, tracking_code, created_by, repair_type, custom)
