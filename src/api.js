@@ -120,7 +120,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 // Browsers send Origin on every POST/PUT/DELETE; fall back to Sec-Fetch-Site for older ones.
 function sameOrigin(request, url) {
   const origin = request.headers.get('origin');
-  if (origin) { try { return new URL(origin).host === url.host; } catch { return false; } } // host only: works behind HTTPS proxies
+  if (origin) { try { return new URL(origin).origin === url.origin; } catch { return false; } }
   const site = request.headers.get('sec-fetch-site');
   return !site || site === 'same-origin' || site === 'none';
 }
@@ -142,7 +142,7 @@ async function handleApi(request, path, ip = '') {
     origin: url.origin,
     ip,
     login: (id) => { headers['Set-Cookie'] = `${COOKIE}=${encodeURIComponent(A.makeSession(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${secure}`; },
-    logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; Max-Age=0`; },
+    logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`; },
   };
   c.id = Number(c.params.id);
 
