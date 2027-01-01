@@ -191,11 +191,13 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
   await t.test('MCP: rejects without key, works with key', async () => {
     const bad = await fetch(base + '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
     assert.equal(bad.status, 401);
+    const urlKey = await fetch(base + '/mcp/orp_not-a-real-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(urlKey.status, 401, 'keys in URL paths must be rejected');
     const key = (await call('POST', '/api/api-keys', { name: 'test' })).body.key;
     // API key also works on REST
     assert.equal((await call('GET', '/api/tickets', null, { cookie: '', authorization: `Bearer ${key}` })).status, 200);
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${key}`)));
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     const tools = (await client.listTools()).tools.map((x) => x.name);
     for (const n of ['search', 'fetch', 'create_ticket', 'quote_repair', 'parts_reorder_list', 'book_appointment', 'record_deposit', 'log_repair_time']) assert.ok(tools.includes(n), n);
     const res = await client.callTool({ name: 'list_tickets', arguments: { open_only: false } });
