@@ -127,6 +127,21 @@ function sameOrigin(request, url) {
 }
 const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(name + '='))?.slice(name.length + 1);
 
+// Read-only integration keys receive a minimised view. Never expose device credentials,
+// tracking bearer tokens or direct customer/seller contact and identity data to integrations.
+const INTEGRATION_PRIVATE_FIELDS = new Set([
+  'passcode', 'serial', 'imei1', 'imei2', 'tracking_code', 'signature',
+  'phone', 'email', 'address', 'seller_name', 'seller_phone', 'seller_address',
+  'seller_id_type', 'seller_id_last4', 'buyer_name', 'buyer_phone',
+]);
+function redactIntegrationData(value) {
+  if (Array.isArray(value)) return value.map(redactIntegrationData);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !INTEGRATION_PRIVATE_FIELDS.has(key.toLowerCase()))
+    .map(([key, item]) => [key, redactIntegrationData(item)]));
+}
+
 async function handleApi(request, path, ip = '') {
   const url = new URL(request.url);
   const route = routes.find((r) => r.method === request.method && r.re.test(path));
@@ -165,7 +180,8 @@ async function handleApi(request, path, ip = '') {
       // Cookie-authenticated writes must come from our own pages (CSRF protection).
       if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
     } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
-    return json(await route.fn(c), 200, headers);
+    const result = await route.fn(c);
+    return json(c.user?.api_key_read_only ? redactIntegrationData(result) : result, 200, headers);
   } catch (e) {
     const f = S.friendlyError(e);
     if (!f) { console.error(e); return json({ error: 'Server error' }, 500); }
