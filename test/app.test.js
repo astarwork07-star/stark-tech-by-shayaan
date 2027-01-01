@@ -58,6 +58,9 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.equal(pub.status, 'Ready for pickup');
     assert.deepEqual(pub.updates.map((u) => u.body), ['Screen replaced']);
     assert.ok(!JSON.stringify(pub).includes('secret'));
+    assert.ok(!JSON.stringify(pub).includes('passcode'));
+    assert.equal(Object.hasOwn(pub, 'tracking_code'), false);
+    assert.equal(Object.hasOwn(pub, 'customer_phone'), false);
   });
 
   await t.test('invoice from ticket does not double-deduct stock; payment marks paid', async () => {
