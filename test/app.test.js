@@ -8,6 +8,7 @@ const path = require('node:path');
 // Runs against a fresh Node server by default, or against any running instance with TEST_URL
 // (e.g. `npx wrangler dev --persist-to /tmp/x` then `TEST_URL=http://localhost:8787 npm test`).
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'orp-test-'));
+process.env.SETUP_CODE = 'test-only-setup-code';
 const app = process.env.TEST_URL ? null : require('../server');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -28,7 +29,7 @@ test.after(() => server?.close());
 test('setup, tickets, inventory, invoices, MCP', async (t) => {
   let r = await call('GET', '/api/status');
   assert.equal(r.body.setup_required, true);
-  r = await call('POST', '/api/setup', { name: 'Owner', email: 'o@x.com', password: 'password123', store_name: 'Test Shop' });
+  r = await call('POST', '/api/setup', { name: 'Owner', email: 'o@x.com', password: 'password123', store_name: 'Test Shop', setup_code: process.env.SETUP_CODE });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   cookie = ''; // sign in again to exercise the login path
   r = await call('POST', '/api/login', { email: 'o@x.com', password: 'password123' });
@@ -257,7 +258,7 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916' })).body;
     const key = (await call('POST', '/api/api-keys', { name: 'pc' })).body.key;
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${key}`)));
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     for (const [name, args] of [['get_ticket', { ticket: pc.number }], ['fetch', { id: `ticket:${pc.id}` }], ['list_tickets', {}]]) {
       const r = await client.callTool({ name, arguments: args });
       assert.ok(!JSON.stringify(r).includes('482916'), `${name} leaked the passcode`);
