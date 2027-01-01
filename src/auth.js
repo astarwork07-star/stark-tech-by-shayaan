@@ -33,18 +33,31 @@ function checkPassword(pw, stored) {
   return want.length === test.length && crypto.timingSafeEqual(test, want);
 }
 
-// Brute-force protection: 10 failed logins per email + IP address per 15 minutes,
-// so an attacker elsewhere can't lock the owner out. The map is capped to avoid memory growth.
-const failures = new Map();
+// Durable brute-force protection: failures survive Worker isolate restarts.
+// Store only a SHA-256 key derived from email + client IP, never the raw identifier.
+const LOGIN_WINDOW_MS = 15 * 60e3;
+const LOGIN_MAX_FAILURES = 10;
+function loginFailureKey(email, ip = '') {
+  return `login_failures:${sha(`${String(email).toLowerCase()}|${String(ip)}`)}`;
+}
 function throttle(email, ip = '') {
-  const k = `${email.toLowerCase()}|${ip}`; const now = Date.now();
-  const list = (failures.get(k) || []).filter((t) => now - t < 15 * 60e3);
-  if (list.length) failures.set(k, list); else failures.delete(k);
-  if (list.length >= 10) throw new AppError('Too many attempts. Try again in 15 minutes.', 429);
+  const key = loginFailureKey(email, ip);
+  const now = Date.now();
+  let list = [];
+  try { list = JSON.parse(kvGet(key) || '[]'); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  list = list.filter((t) => Number.isFinite(t) && now - t < LOGIN_WINDOW_MS);
+  if (list.length >= LOGIN_MAX_FAILURES) {
+    kvSet(key, JSON.stringify(list));
+    throw new AppError('Too many attempts. Try again in 15 minutes.', 429);
+  }
   return () => {
-    if (failures.size > 5000) failures.delete(failures.keys().next().value);
-    list.push(now); failures.set(k, list);
+    list.push(now);
+    kvSet(key, JSON.stringify(list));
   };
+}
+function clearLoginFailures(email, ip = '') {
+  kvSet(loginFailureKey(email, ip), '[]');
 }
 const DUMMY_HASH = `pbkdf2$${ITERATIONS}$00000000000000000000000000000000$${'0'.repeat(64)}`;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -68,6 +81,7 @@ function readSession(token) {
   if (Number(parts[2]) < Date.now()) return null;
   const u = get('SELECT * FROM users WHERE id = ? AND active = 1', Number(parts[0]));
   if (!u || u.session_version !== Number(parts[1])) return null;
+  clearLoginFailures(String(email || ''), ip);
   return publicUser(u);
 }
 function endSessions(userId) { run('UPDATE users SET session_version = session_version + 1 WHERE id = ?', userId); }
