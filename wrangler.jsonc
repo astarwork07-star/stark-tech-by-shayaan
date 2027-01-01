@@ -21,7 +21,7 @@
 
   "vars": {
     // Password hashing strength (PBKDF2-SHA256). Runs inside the Durable Object, which has a generous CPU budget.
-    "PASSWORD_ITERATIONS": "100000"
+    "PASSWORD_ITERATIONS": "210000"
   },
 
   // Optional notifications — add as secrets in the Cloudflare dashboard (Workers → stark-tech-by-shayaan → Settings → Variables):
