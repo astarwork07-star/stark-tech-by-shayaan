@@ -81,7 +81,6 @@ function readSession(token) {
   if (Number(parts[2]) < Date.now()) return null;
   const u = get('SELECT * FROM users WHERE id = ? AND active = 1', Number(parts[0]));
   if (!u || u.session_version !== Number(parts[1])) return null;
-  clearLoginFailures(String(email || ''), ip);
   return publicUser(u);
 }
 function endSessions(userId) { run('UPDATE users SET session_version = session_version + 1 WHERE id = ?', userId); }
@@ -95,6 +94,7 @@ function login(email, password, ip = '') {
   // Always run the hash so response time doesn't reveal which emails have accounts.
   const ok = checkPassword(String(password || ''), u ? u.password_hash : DUMMY_HASH);
   if (!u || !ok) { fail(); throw new AppError('Wrong email or password', 401); }
+  clearLoginFailures(String(email || ''), ip);
   return publicUser(u);
 }
 
