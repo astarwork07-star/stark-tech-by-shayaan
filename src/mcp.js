@@ -33,7 +33,10 @@ function buildServer(actor) {
   const ok = (raw) => { const data = scrub(raw); return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: Array.isArray(data) ? { results: data } : data }; };
   const tool = (name, title, description, shape, annotations, fn) =>
     server.registerTool(name, { title, description, inputSchema: shape, annotations }, async (args) => {
-      try { return ok(await fn(args || {})); } catch (e) {
+      try {
+        if (actor.api_key_read_only && annotations?.readOnlyHint === false) throw new S.AppError('This integration key is read-only. Use the shop dashboard to make changes.');
+        return ok(await fn(args || {}));
+      } catch (e) {
         const f = S.friendlyError(e);
         if (!f) console.error('MCP tool error', name, e);
         return { isError: true, content: [{ type: 'text', text: f ? f.message : 'Something went wrong. Check the input and try again.' }] };
