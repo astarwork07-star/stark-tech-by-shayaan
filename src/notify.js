@@ -12,6 +12,23 @@ function setBackground(fn) { keepAlive = fn; }
 function background(promise) { keepAlive(Promise.resolve(promise).catch((e) => console.error('background task failed:', e.message))); }
 
 // Outbound webhook (plugins/integrations). Signed with an HMAC header when WEBHOOK_SECRET is set.
+// Validate outbound webhook destinations. Redirects are disabled to prevent redirect-based SSRF.
+function validateWebhookUrl(value) {
+  let url;
+  try { url = new URL(String(value || '').trim()); } catch { throw new Error('Webhook URL is invalid'); }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const ipLiteral = host.includes(':') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+  const blockedHost = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+    host === 'metadata.google.internal' || host === 'metadata' || /^127\./.test(host) || /^10\./.test(host) ||
+    /^192\.168\./.test(host) || /^169\.254\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host) || /^224\./.test(host);
+  if (url.protocol !== 'https:' || url.username || url.password || ipLiteral || blockedHost) {
+    throw new Error('Webhook URL must use HTTPS and a public hostname (no IP addresses or local/private hosts)');
+  }
+  if (url.port && url.port !== '443') throw new Error('Webhook URL must use the standard HTTPS port');
+  url.hash = '';
+  return url.toString();
+}
+
 async function postWebhook(url, payload) {
   const body = JSON.stringify(payload);
   const headers = { 'Content-Type': 'application/json', 'User-Agent': 'OpenRepairPOS-Webhook' };
@@ -24,7 +41,7 @@ async function postWebhook(url, payload) {
   if (!r.ok) throw new Error(`webhook ${url} answered ${r.status}`);
 }
 function webhook(url, payload) {
-  if (!/^https?:\/\//i.test(url)) return;
+  try { validateWebhookUrl(url); } catch (e) { console.error('Webhook destination rejected:', e.message); return; }
   background(postWebhook(url, payload));
 }
 
@@ -68,8 +85,8 @@ async function ticketStatus(ticket, s) {
     sent.push('sms');
   }
   if (process.env.NOTIFY_WEBHOOK_URL) {
-    await fetch(process.env.NOTIFY_WEBHOOK_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    await fetch(validateWebhookUrl(process.env.NOTIFY_WEBHOOK_URL), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
       body: JSON.stringify({ event: 'ticket.status', ticket: { number: ticket.number, status: ticket.status, tracking_code: ticket.tracking_code }, customer: { name: ticket.customer_name, phone: ticket.customer_phone, email: ticket.customer_email }, subject, message: body }),
     });
     sent.push('webhook');
