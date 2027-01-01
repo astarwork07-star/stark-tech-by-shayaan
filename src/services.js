@@ -849,6 +849,9 @@ function saveUsedPhone(data,id=null,actor=null) {
   if(!['new','excellent','good','fair','poor','for_parts'].includes(condition))throw new AppError('Invalid device condition');
   const purchase=money(p.purchase_price),extra=money(p.additional_cost);
   if(purchase<0||extra<0)throw new AppError('Purchase price and additional costs cannot be negative');
+  const duplicate=get('SELECT id FROM used_phones WHERE (imei1 = ? OR imei2 = ? OR (? <> \'\' AND (imei1 = ? OR imei2 = ?))) AND id <> ?',p.imei1,p.imei1,p.imei2,p.imei2,p.imei2,id||0);
+  if(duplicate)throw new AppError('This IMEI is already recorded on another device');
+  if(p.seller_id_last4 && !/^\\d{4}$/.test(String(p.seller_id_last4).replace(/\\s/g,'')))throw new AppError('Seller ID field must contain four digits only');
   const fields={brand:p.brand,model:p.model,variant:String(p.variant||'').trim(),color:String(p.color||'').trim(),
     imei1:p.imei1,imei2:p.imei2,condition,seller_name:p.seller_name,seller_phone:String(p.seller_phone||'').trim(),
     seller_address:String(p.seller_address||'').trim(),seller_id_type:String(p.seller_id_type||'').trim(),
@@ -861,12 +864,16 @@ function saveUsedPhone(data,id=null,actor=null) {
   audit(actor?.name,'used_phone.purchase',{id:Number(r.lastInsertRowid),imei1:fields.imei1,purchase_price:purchase});return getUsedPhone(Number(r.lastInsertRowid));
 }
 function sellUsedPhone(id,{buyer_name='',buyer_phone='',sale_price,sale_date=localToday()}={},actor=null){
-  const p=getUsedPhone(id);if(p.status!=='available')throw new AppError('Only an available phone can be sold');
-  const price=money(sale_price);if(!(price>0))throw new AppError('Sale price must be greater than zero');
-  if(!isDate(sale_date))throw new AppError('A valid sale date is required');
-  run("UPDATE used_phones SET status='sold', buyer_name=?, buyer_phone=?, sale_price=?, sale_date=?, updated_at=? WHERE id=? AND status='available'",
-    String(buyer_name).trim(),String(buyer_phone).trim(),price,sale_date,now(),id);
-  audit(actor?.name,'used_phone.sale',{id,sale_price:price,profit:money(price-p.purchase_price-p.additional_cost)});return getUsedPhone(id);
+  return tx(()=>{
+    const p=getUsedPhone(id);if(p.status!=='available')throw new AppError('Only an available phone can be sold');
+    const price=money(sale_price);if(!(price>0))throw new AppError('Sale price must be greater than zero');
+    if(!isDate(sale_date))throw new AppError('A valid sale date is required');
+    const r=run("UPDATE used_phones SET status='sold', buyer_name=?, buyer_phone=?, sale_price=?, sale_date=?, updated_at=? WHERE id=? AND status='available'",
+      String(buyer_name).trim(),String(buyer_phone).trim(),price,sale_date,now(),id);
+    if(!r.changes)throw new AppError('This phone has already been sold');
+    audit(actor?.name,'used_phone.sale',{id,sale_price:price,profit:money(price-p.purchase_price-p.additional_cost)});
+    return getUsedPhone(id);
+  });
 }
 
 // ---------------------------------------------------------------- appointments
