@@ -150,6 +150,13 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.equal(typeof tk4.warranty_days, 'number');
     // settings validation
     assert.equal((await call('PUT', '/api/settings', { ticket_statuses: [] })).status, 400);
+    // webhook destinations must be public HTTPS hosts; redirects are rejected at send time.
+    const { validateWebhookUrl } = require('../src/notify');
+    assert.equal(validateWebhookUrl('https://hooks.example.com/events'), 'https://hooks.example.com/events');
+    for (const url of ['http://hooks.example.com', 'https://localhost/hook', 'https://127.0.0.1/hook', 'https://10.0.0.8/hook', 'https://192.168.1.5/hook', 'https://169.254.169.254/latest/meta-data', 'https://user:pass@hooks.example.com/hook', 'https://hooks.example.com:8443/hook']) {
+      assert.throws(() => validateWebhookUrl(url), undefined, url);
+    }
+    assert.equal((await call('PUT', '/api/settings', { webhooks: [{ url: 'https://127.0.0.1/hook' }] })).status, 400);
     // blank stock count does not zero the stock
     const st = (await call('GET', `/api/items/${part.id}`)).body.stock;
     await call('POST', '/api/stock-count', { counts: [{ item_id: part.id, counted: '' }] });
