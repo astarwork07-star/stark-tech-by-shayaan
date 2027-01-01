@@ -36,6 +36,17 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
   assert.equal(r.status, 200);
   assert.equal((await call('POST', '/api/setup', { name: 'X', email: 'x@x.com', password: 'password123' })).status, 403);
 
+  await t.test('login throttling survives repeated attempts and resets after success', async () => {
+    for (let i = 0; i < 10; i++) {
+      const badLogin = await call('POST', '/api/login', { email: 'missing-user@example.test', password: 'wrong' });
+      assert.equal(badLogin.status, 401);
+    }
+    const blocked = await call('POST', '/api/login', { email: 'missing-user@example.test', password: 'wrong' });
+    assert.equal(blocked.status, 429);
+    const valid = await call('POST', '/api/login', { email: 'o@x.com', password: 'password123' });
+    assert.equal(valid.status, 200);
+  });
+
   const part = (await call('POST', '/api/items', { name: 'iPhone 13 Screen', cost: 50, price: 120, stock: 3, min_stock: 2 })).body;
   assert.equal(part.stock, 3);
   const cust = (await call('POST', '/api/customers', { first_name: 'Ana', phone: '713-555-0100' })).body;
