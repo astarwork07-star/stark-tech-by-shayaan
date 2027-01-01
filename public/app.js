@@ -1,4 +1,4 @@
-/* OpenRepairPOS web app — plain JavaScript, no build step. Edit and reload. */
+/* STARK TECH BY SHAYAAN web app — plain JavaScript, no build step. Edit and reload. */
 'use strict';
 
 // ------------------------------------------------------------------ helpers
@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let S = {}; // settings
 let ME = null;
-const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: S.currency || 'USD' }).format(Number(n) || 0);
+const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: S.currency || 'INR' }).format(Number(n) || 0);
 const dt = (s) => (s ? new Date(s.includes('T') || s.endsWith('Z') ? s : s.replace(' ', 'T') + 'Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const d = (s) => (s ? new Date(s.length === 10 ? s + 'T12:00' : s.replace(' ', 'T') + (s.includes('T') ? '' : 'Z')).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
 // Local calendar date (YYYY-MM-DD) in the browser's time zone, optionally offset by days.
@@ -94,7 +94,7 @@ async function boot() {
 }
 function renderSetup(st = {}) {
   $('#app').innerHTML = `<div class="auth"><form class="card" id="f">
-    <h1>Welcome to OpenRepairPOS</h1><p class="muted">Create the owner account for your shop.</p>
+    <h1>Welcome to STARK TECH BY SHAYAAN</h1><p class="muted">Create the owner account for your shop.</p>
     ${field('Shop name', inp('store_name', '', 'required autofocus'))}
     ${field('Your name', inp('name', '', 'required'))}
     ${field('Email', inp('email', '', 'type="email" required'))}
@@ -107,7 +107,7 @@ function renderSetup(st = {}) {
 }
 function renderLogin(name) {
   $('#app').innerHTML = `<div class="auth"><form class="card" id="f">
-    <h1>${esc(name || 'OpenRepairPOS')}</h1><p class="muted">Sign in to continue.</p>
+    <h1>${esc(name || 'STARK TECH BY SHAYAAN')}</h1><p class="muted">Sign in to continue.</p>
     ${field('Email', inp('email', '', 'type="email" required autofocus'))}
     ${field('Password', inp('password', '', 'type="password" required'))}
     <button class="btn primary">Sign in</button></form></div>`;
@@ -135,14 +135,14 @@ function shell() {
       <nav>${NAV.filter((n) => isRole(n[2])).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
       <div class="foot"><div><b>${esc(ME.name)}</b> · ${esc(ME.role)}</div>
         <div class="row" style="margin-top:6px"><button class="btn sm" id="clock">${ME.clocked_in ? 'Clock out' : 'Clock in'}</button><a href="#" id="logout">Sign out</a></div>
-        <div style="margin-top:10px"><a href="https://openrepairpos.com" target="_blank" rel="noopener">OpenRepairPOS</a> · free & open source${S.p4c_enabled ? '<br>Parts by <a href="https://parts4cells.com" target="_blank" rel="noopener">Parts4Cells</a>' : ''}</div></div>
+        <div style="margin-top:10px"><a href="https://openrepairpos.com" target="_blank" rel="noopener">STARK TECH BY SHAYAAN</a> · free & open source${S.p4c_enabled ? '<br>Parts by <a href="https://parts4cells.com" target="_blank" rel="noopener">Parts4Cells</a>' : ''}</div></div>
     </aside><main id="main"></main></div>`;
   drawTimerBadge();
   $('#logout').onclick = act(async () => { await POST('/logout'); ME = null; boot(); });
   $('#clock').onclick = act(async (e) => { const r = await POST('/clock/' + (ME.clocked_in ? 'out' : 'in')); ME.clocked_in = r.clocked_in; $('#clock').textContent = r.clocked_in ? 'Clock out' : 'Clock in'; toast(r.clocked_in ? 'Clocked in' : 'Clocked out'); });
   return $('#main');
 }
-function refreshLogo() { const l = $('.logo'); if (l) l.innerHTML = `<i></i>${esc(S.store_name)}`; document.title = `${S.store_name} · OpenRepairPOS`; }
+function refreshLogo() { const l = $('.logo'); if (l) l.innerHTML = `<i></i>${esc(S.store_name)}`; document.title = `${S.store_name} · STARK TECH BY SHAYAAN`; }
 function drawTimerBadge() {
   let b = $('#timer-badge');
   if (!b) { b = document.createElement('a'); b.id = 'timer-badge'; b.className = 'pill ok'; b.style.cssText = 'display:block;margin:10px 10px 0;text-align:center'; $('.side nav')?.after(b); }
@@ -773,7 +773,7 @@ async function pageSettings(el, tab = 'store') {
     const keys = await GET('/api-keys');
     const base = (S.public_url || location.origin).replace(/\/$/, '');
     t.innerHTML = `<div class="grid g2"><div class="card"><h2>Connect Claude or ChatGPT</h2>
-      <p>OpenRepairPOS includes an <b>MCP server</b>, so AI assistants can look up tickets, quote repairs, book appointments, check stock and run reports for you.</p>
+      <p>STARK TECH BY SHAYAAN includes an <b>MCP server</b>, so AI assistants can look up tickets, quote repairs, book appointments, check stock and run reports for you.</p>
       <h3>1. Create a key</h3><p class="small">Create an API key below and copy it (it's shown once).</p>
       <h3>2. Add the connector</h3><div class="small"><b>Claude</b> (claude.ai or desktop): Settings → Connectors → Add custom connector → paste the URL below.<br><b>ChatGPT</b>: Settings → Apps & Connectors → Advanced → Developer mode → Create connector → paste the URL, authentication “No authentication”.<br><b>Claude Code</b>: <span class="mono">claude mcp add --transport http openrepairpos ${esc(base)}/mcp --header "Authorization: Bearer YOUR_KEY"</span></div>
       <div class="code" style="margin-top:8px">${esc(base)}/mcp/YOUR_KEY</div>
@@ -788,11 +788,11 @@ async function pageSettings(el, tab = 'store') {
     const EVENTS = ['ticket.created', 'ticket.status_changed', 'ticket.deposit', 'invoice.created', 'invoice.paid', 'invoice.voided', 'customer.created', 'appointment.booked', 'stock.low'];
     const hooks = [...(S.webhooks || [])];
     const draw = () => {
-      t.innerHTML = `<div class="card"><h2>Webhooks</h2><p>Send events to other apps — Zapier, Make, n8n, Google Sheets, your own scripts or a plugin. OpenRepairPOS POSTs JSON to each URL when the selected events happen.</p>
+      t.innerHTML = `<div class="card"><h2>Webhooks</h2><p>Send events to other apps — Zapier, Make, n8n, Google Sheets, your own scripts or a plugin. STARK TECH BY SHAYAAN POSTs JSON to each URL when the selected events happen.</p>
         ${hooks.map((h, i) => `<div class="card" style="margin-bottom:10px;box-shadow:none"><div class="row"><input class="grow" data-url="${i}" value="${esc(h.url)}" placeholder="https://hooks.zapier.com/…"><button class="btn sm danger" data-del="${i}">Remove</button></div>
           <div class="checks" style="margin-top:8px"><label class="check"><input type="checkbox" data-ev="${i}" value="*" ${(h.events || ['*']).includes('*') ? 'checked' : ''}> All events</label>${EVENTS.map((e) => `<label class="check"><input type="checkbox" data-ev="${i}" value="${e}" ${(h.events || []).includes(e) ? 'checked' : ''}> ${e}</label>`).join('')}</div></div>`).join('') || '<div class="muted" style="margin-bottom:10px">No webhooks yet.</div>'}
         <div class="row"><button class="btn" id="wadd">+ Add webhook</button><button class="btn primary" id="wsave">Save</button><button class="btn" id="wtest">Send test event</button></div>
-        <p class="small muted">Each request has a JSON body <span class="mono">{ event, at, data }</span>. Set a <span class="mono">WEBHOOK_SECRET</span> environment variable to sign requests (header <span class="mono">X-OpenRepairPOS-Signature</span>, HMAC-SHA256). For deeper integrations use the REST API or MCP keys from the AI & API tab.</p></div>`;
+        <p class="small muted">Each request has a JSON body <span class="mono">{ event, at, data }</span>. Set a <span class="mono">WEBHOOK_SECRET</span> environment variable to sign requests (header <span class="mono">X-STARK TECH BY SHAYAAN-Signature</span>, HMAC-SHA256). For deeper integrations use the REST API or MCP keys from the AI & API tab.</p></div>`;
       const collect = () => hooks.forEach((h, i) => { h.url = $(`[data-url="${i}"]`, t).value.trim(); const ev = $$(`[data-ev="${i}"]:checked`, t).map((x) => x.value); h.events = ev.includes('*') || !ev.length ? ['*'] : ev; });
       $('#wadd', t).onclick = () => { collect(); hooks.push({ url: '', events: ['*'] }); draw(); };
       $$('[data-del]', t).forEach((b) => (b.onclick = () => { collect(); hooks.splice(Number(b.dataset.del), 1); draw(); }));
@@ -802,10 +802,10 @@ async function pageSettings(el, tab = 'store') {
     draw();
   }
   if (tab === 'parts') {
-    t.innerHTML = `<form class="card p4c" id="sf"><h2>Parts4Cells</h2><p>OpenRepairPOS includes reorder links to Parts4Cells, a Houston, Texas wholesaler of phone and tablet replacement parts. Low-stock items get a "Find on Parts4Cells" link and purchase orders suggest Parts4Cells as the supplier. You can still buy from any supplier: just type its name on the purchase order or item.</p>
+    t.innerHTML = `<form class="card p4c" id="sf"><h2>Parts4Cells</h2><p>STARK TECH BY SHAYAAN includes reorder links to Parts4Cells, a Houston, Texas wholesaler of phone and tablet replacement parts. Low-stock items get a "Find on Parts4Cells" link and purchase orders suggest Parts4Cells as the supplier. You can still buy from any supplier: just type its name on the purchase order or item.</p>
       ${field('Your Parts4Cells account email (optional, for your reference)', inp('p4c_account_email', S.p4c_account_email, 'type="email"'))}
       <div class="row"><button class="btn primary">Save</button><a class="btn" href="https://parts4cells.com" target="_blank" rel="noopener">Open Parts4Cells ↗</a></div>
-      <p class="small muted">Tip: store the Parts4Cells SKU in each item's “Supplier SKU” field for exact matches. Nothing about your shop is sent to Parts4Cells. The links include a tag (utm_source=openrepairpos) so Parts4Cells can see a visit came from OpenRepairPOS; it doesn't identify your shop.</p></form>`;
+      <p class="small muted">Tip: store the Parts4Cells SKU in each item's “Supplier SKU” field for exact matches. Nothing about your shop is sent to Parts4Cells. The links include a tag (utm_source=openrepairpos) so Parts4Cells can see a visit came from STARK TECH BY SHAYAAN; it doesn't identify your shop.</p></form>`;
     $('#sf').onsubmit = saveForm($('#sf'), ['p4c_account_email']);
   }
 
