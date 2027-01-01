@@ -15,7 +15,7 @@ const ROLES = ['admin', 'manager', 'tech'];
 const SESSION_DAYS = 14;
 
 // PBKDF2-SHA256. Iterations are stored with each hash so they can be raised later without breaking logins.
-const ITERATIONS = Number(process.env.PASSWORD_ITERATIONS) || 210000;
+const ITERATIONS = Math.max(210000, Number(process.env.PASSWORD_ITERATIONS) || 210000);
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
   return `pbkdf2$${ITERATIONS}$${salt}$${crypto.pbkdf2Sync(pw, salt, ITERATIONS, 32, 'sha256').toString('hex')}`;
