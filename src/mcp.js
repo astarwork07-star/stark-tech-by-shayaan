@@ -1,5 +1,5 @@
 // MCP server: lets Claude, ChatGPT and other AI assistants work with the shop's data.
-// Endpoint: POST /mcp   (Authorization: Bearer orp_...)   or   /mcp/<api-key>  for clients that only take a URL.
+// Endpoint: POST /mcp (Authorization: Bearer orp_...). Keys are never accepted in URL paths.
 // Uses web-standard Request/Response, so it runs unchanged on Node.js and Cloudflare Workers.
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { WebStandardStreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js');
@@ -28,12 +28,15 @@ function buildServer(actor) {
     },
   );
   // Device passcodes never leave the shop: they are stripped from everything sent to an AI assistant.
-  const noSecrets = (k, v) => (k === 'passcode' ? undefined : v);
+  const noSecrets = (k, v) => (['passcode', 'serial', 'tracking_code', 'imei1', 'imei2', 'seller_id_last4'].includes(k) ? undefined : v);
   const scrub = (data) => (data === undefined ? data : JSON.parse(JSON.stringify(data, noSecrets)));
   const ok = (raw) => { const data = scrub(raw); return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: Array.isArray(data) ? { results: data } : data }; };
   const tool = (name, title, description, shape, annotations, fn) =>
     server.registerTool(name, { title, description, inputSchema: shape, annotations }, async (args) => {
-      try { return ok(await fn(args || {})); } catch (e) {
+      try {
+        if (actor.api_key_read_only && annotations?.readOnlyHint === false) throw new S.AppError('This integration key is read-only. Use the shop dashboard to make changes.');
+        return ok(await fn(args || {}));
+      } catch (e) {
         const f = S.friendlyError(e);
         if (!f) console.error('MCP tool error', name, e);
         return { isError: true, content: [{ type: 'text', text: f ? f.message : 'Something went wrong. Check the input and try again.' }] };
@@ -147,13 +150,14 @@ function buildServer(actor) {
 
 const rpcError = (status, code, message) => new Response(JSON.stringify({ jsonrpc: '2.0', error: { code, message }, id: null }), { status, headers: { 'Content-Type': 'application/json' } });
 
-// path is "/mcp" or "/mcp/<key>"
+// API keys are accepted only in the Authorization header to avoid URL/log/referrer leakage.
 async function handleMcp(request, path) {
   // Always consume the body before answering early (Cloudflare requires it).
   const drain = () => request.arrayBuffer().catch(() => {});
   if (request.method !== 'POST') { await drain(); return rpcError(405, -32000, 'Use POST'); }
-  const key = path.split('/')[2] || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const actor = A.checkApiKey(decodeURIComponent(key));
+  const auth = request.headers.get('authorization') || '';
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  const actor = path === '/mcp' && match ? A.checkApiKey(match[1].trim()) : null;
   if (!actor) { await drain(); return rpcError(401, -32001, 'Missing or invalid API key. Create one in OpenRepairPOS → Settings → AI & API.'); }
   try {
     // Stateless: a fresh server + transport per request, so it scales and survives restarts.

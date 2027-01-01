@@ -8,6 +8,7 @@ const path = require('node:path');
 // Runs against a fresh Node server by default, or against any running instance with TEST_URL
 // (e.g. `npx wrangler dev --persist-to /tmp/x` then `TEST_URL=http://localhost:8787 npm test`).
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'orp-test-'));
+process.env.SETUP_CODE = 'test-only-setup-code';
 const app = process.env.TEST_URL ? null : require('../server');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -28,18 +29,35 @@ test.after(() => server?.close());
 test('setup, tickets, inventory, invoices, MCP', async (t) => {
   let r = await call('GET', '/api/status');
   assert.equal(r.body.setup_required, true);
-  r = await call('POST', '/api/setup', { name: 'Owner', email: 'o@x.com', password: 'password123', store_name: 'Test Shop' });
+  r = await call('POST', '/api/setup', { name: 'Owner', email: 'o@x.com', password: 'password123', store_name: 'Test Shop', setup_code: process.env.SETUP_CODE });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   cookie = ''; // sign in again to exercise the login path
   r = await call('POST', '/api/login', { email: 'o@x.com', password: 'password123' });
   assert.equal(r.status, 200);
   assert.equal((await call('POST', '/api/setup', { name: 'X', email: 'x@x.com', password: 'password123' })).status, 403);
 
+  await t.test('login throttling survives repeated attempts and resets after success', async () => {
+    for (let i = 0; i < 10; i++) {
+      const badLogin = await call('POST', '/api/login', { email: 'missing-user@example.test', password: 'wrong' });
+      assert.equal(badLogin.status, 401);
+    }
+    const blocked = await call('POST', '/api/login', { email: 'missing-user@example.test', password: 'wrong' });
+    assert.equal(blocked.status, 429);
+    const valid = await call('POST', '/api/login', { email: 'o@x.com', password: 'password123' });
+    assert.equal(valid.status, 200);
+  });
+
   const part = (await call('POST', '/api/items', { name: 'iPhone 13 Screen', cost: 50, price: 120, stock: 3, min_stock: 2 })).body;
   assert.equal(part.stock, 3);
+  await t.test('non-GST billing never applies tax', async () => {
+    assert.equal((await call('PUT', '/api/settings', { tax_rate: 18 })).status, 400);
+    const invoice = (await call('POST', '/api/invoices', { lines: [{ description: 'Repair service', qty: 1, unit_price: 100, taxable: true }] })).body;
+    assert.equal(invoice.tax, 0);
+    assert.equal(invoice.total, 100);
+  });
   const cust = (await call('POST', '/api/customers', { first_name: 'Ana', phone: '713-555-0100' })).body;
   const tk = (await call('POST', '/api/tickets', { customer_id: cust.id, brand: 'Apple', model: 'iPhone 13', issue: 'cracked' })).body;
-  assert.match(tk.number, /^T-\d+/);
+  assert.match(tk.number, /^STARK-REP-\d+/);
 
   await t.test('attaching a part reserves stock and shows low stock', async () => {
     await call('POST', `/api/tickets/${tk.id}/items`, { item_id: part.id });
@@ -57,6 +75,10 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.equal(pub.status, 'Ready for pickup');
     assert.deepEqual(pub.updates.map((u) => u.body), ['Screen replaced']);
     assert.ok(!JSON.stringify(pub).includes('secret'));
+    assert.ok(!JSON.stringify(pub).includes('passcode'));
+    assert.equal(Object.hasOwn(pub, 'tracking_code'), false);
+    assert.equal(Object.hasOwn(pub, 'customer_phone'), false);
+    assert.equal(Object.hasOwn(pub, 'issue'), false, 'public tracking must not expose customer-reported issue details');
   });
 
   await t.test('invoice from ticket does not double-deduct stock; payment marks paid', async () => {
@@ -149,6 +171,13 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.equal(typeof tk4.warranty_days, 'number');
     // settings validation
     assert.equal((await call('PUT', '/api/settings', { ticket_statuses: [] })).status, 400);
+    // webhook destinations must be public HTTPS hosts; redirects are rejected at send time.
+    const { validateWebhookUrl } = require('../src/notify');
+    assert.equal(validateWebhookUrl('https://hooks.example.com/events'), 'https://hooks.example.com/events');
+    for (const url of ['http://hooks.example.com', 'https://localhost/hook', 'https://127.0.0.1/hook', 'https://10.0.0.8/hook', 'https://192.168.1.5/hook', 'https://169.254.169.254/latest/meta-data', 'https://user:pass@hooks.example.com/hook', 'https://hooks.example.com:8443/hook']) {
+      assert.throws(() => validateWebhookUrl(url), undefined, url);
+    }
+    assert.equal((await call('PUT', '/api/settings', { webhooks: [{ url: 'https://127.0.0.1/hook' }] })).status, 400);
     // blank stock count does not zero the stock
     const st = (await call('GET', `/api/items/${part.id}`)).body.stock;
     await call('POST', '/api/stock-count', { counts: [{ item_id: part.id, counted: '' }] });
@@ -191,17 +220,21 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
   await t.test('MCP: rejects without key, works with key', async () => {
     const bad = await fetch(base + '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
     assert.equal(bad.status, 401);
+    const urlKey = await fetch(base + '/mcp/orp_not-a-real-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(urlKey.status, 401, 'keys in URL paths must be rejected');
     const key = (await call('POST', '/api/api-keys', { name: 'test' })).body.key;
     // API key also works on REST
     assert.equal((await call('GET', '/api/tickets', null, { cookie: '', authorization: `Bearer ${key}` })).status, 200);
+    assert.equal((await call('POST', '/api/customers', { first_name: 'Blocked' }, { cookie: '', authorization: `Bearer ${key}` })).status, 403, 'API keys cannot write customer data');
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${key}`)));
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     const tools = (await client.listTools()).tools.map((x) => x.name);
     for (const n of ['search', 'fetch', 'create_ticket', 'quote_repair', 'parts_reorder_list', 'book_appointment', 'record_deposit', 'log_repair_time']) assert.ok(tools.includes(n), n);
     const res = await client.callTool({ name: 'list_tickets', arguments: { open_only: false } });
     assert.ok(res.content[0].text.includes(tk.number));
     const made = await client.callTool({ name: 'create_ticket', arguments: { new_customer: { first_name: 'Bo', phone: '1' }, issue: 'battery', brand: 'Samsung' } });
-    assert.ok(!made.isError, made.content[0].text);
+    assert.ok(made.isError, 'read-only API key must not create tickets');
+    assert.match(made.content[0].text, /read-only/i);
     const err = await client.callTool({ name: 'update_ticket_status', arguments: { ticket_id: tk.id, status: 'Nope' } });
     assert.ok(err.isError);
     await client.close();
@@ -252,13 +285,22 @@ test('setup, tickets, inventory, invoices, MCP', async (t) => {
     assert.ok(!(await call('GET', '/api/items?q=NEW-1')).body.some((x) => x.sku === 'NEW-1'), 'import must be all-or-nothing');
 
     // 5. device passcodes never reach the AI assistant
-    const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916' })).body;
+    const pc = (await call('POST', '/api/tickets', { customer_id: alice.id, issue: 'screen', passcode: '482916', serial: 'IMEI-TEST-998877' })).body;
     const key = (await call('POST', '/api/api-keys', { name: 'pc' })).body.key;
+    const integrationTicket = await fetch(base + `/api/tickets/${pc.id}`, { headers: { Authorization: `Bearer ${key}` } }).then((r) => r.json());
+    for (const privateValue of ['482916', 'IMEI-TEST-998877', pc.tracking_code]) {
+      assert.ok(!JSON.stringify(integrationTicket).includes(privateValue), 'REST API key response leaked private device data');
+    }
+    for (const field of ['passcode', 'serial', 'tracking_code', 'customer_phone', 'customer_email']) {
+      assert.equal(Object.hasOwn(integrationTicket, field), false, `REST API key response exposed ${field}`);
+    }
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${key}`)));
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${key}` } } }));
     for (const [name, args] of [['get_ticket', { ticket: pc.number }], ['fetch', { id: `ticket:${pc.id}` }], ['list_tickets', {}]]) {
       const r = await client.callTool({ name, arguments: args });
       assert.ok(!JSON.stringify(r).includes('482916'), `${name} leaked the passcode`);
+      assert.ok(!JSON.stringify(r).includes('IMEI-TEST-998877'), `${name} leaked the device identifier`);
+      assert.ok(!JSON.stringify(r).includes(pc.tracking_code), `${name} leaked the tracking token`);
     }
     await client.close();
   });

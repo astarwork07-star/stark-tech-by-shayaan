@@ -78,17 +78,17 @@ const now = () => new Date().toISOString();
 
 // ---------------------------------------------------------------- settings
 const DEFAULT_SETTINGS = {
-  store_name: 'My Repair Shop',
+  store_name: 'STARK TECH BY SHAYAAN',
   store_phone: '',
   store_email: '',
   store_address: '',
   store_hours: 'Mon–Sat 10:00–19:00',
-  currency: 'USD',
-  timezone: 'America/Chicago',
-  tax_rate: 8.25,
-  ticket_prefix: 'T-',
-  invoice_prefix: 'INV-',
-  po_prefix: 'PO-',
+  currency: 'INR',
+  timezone: 'Asia/Kolkata',
+  tax_rate: 0, // Non-GST business: tax is disabled in this build.
+  ticket_prefix: 'STARK-REP-',
+  invoice_prefix: 'STARK-INV-',
+  po_prefix: 'STARK-PO-',
   default_warranty_days: 90,
   diagnostic_fee: 30,
   ticket_statuses: [
@@ -101,7 +101,7 @@ const DEFAULT_SETTINGS = {
   terms: 'We are not responsible for data loss. Devices not collected within 60 days may be recycled. Repairs carry a warranty on parts and labor for the stated period; physical or liquid damage voids warranty.',
   public_url: '',
   p4c_enabled: true,
-  // The utm_* tag only names the source of the visit (OpenRepairPOS). It carries nothing about the shop.
+  // The utm_* tag only names the source of the visit (STARK TECH BY SHAYAAN). It carries nothing about the shop.
   p4c_search_url: 'https://parts4cells.com/catalogsearch/result/?q={query}&utm_source=openrepairpos&utm_medium=referral&utm_campaign=app_parts_links',
   p4c_account_email: '',
   repair_types: ['Screen replacement', 'Battery replacement', 'Charging port', 'Back glass', 'Camera', 'Water damage', 'Diagnostics', 'Data recovery', 'Software', 'Other'],
@@ -131,9 +131,10 @@ function updateSettings(patch) {
   if ('webhooks' in patch) {
     if (!Array.isArray(patch.webhooks)) throw new AppError('webhooks must be a list');
     patch.webhooks = patch.webhooks.filter((h) => h && h.url).map((h) => {
-      if (!/^https:\/\//i.test(h.url)) throw new AppError(`Webhook URL must start with https:// (${h.url})`);
+      let safeUrl;
+      try { safeUrl = notify.validateWebhookUrl(h.url); } catch (e) { throw new AppError(e.message); }
       const events = (h.events || ['*']).filter((e) => e === '*' || WEBHOOK_EVENTS.includes(e));
-      return { url: String(h.url).trim(), events: events.length ? events : ['*'] };
+      return { url: safeUrl, events: events.length ? events : ['*'] };
     });
   }
   if ('commission_basis' in patch && !['profit', 'revenue'].includes(patch.commission_basis)) throw new AppError('commission_basis must be profit or revenue');
@@ -152,6 +153,7 @@ function updateSettings(patch) {
     if (bad.length) patch[k] = cur[k].filter((x) => statuses.includes(x));
   }
   for (const k of ['tax_rate', 'default_warranty_days', 'diagnostic_fee']) if (k in patch) { patch[k] = num(patch[k]); if (patch[k] < 0) throw new AppError(`${k} cannot be negative`); }
+  if ('tax_rate' in patch && patch.tax_rate !== 0) throw new AppError('Tax is disabled for this non-GST business. Keep tax_rate at 0.');
   if ('timezone' in patch) { try { new Intl.DateTimeFormat('en-US', { timeZone: patch.timezone }); } catch { throw new AppError('Unknown time zone'); } }
   if ('currency' in patch) { patch.currency = String(patch.currency).trim().toUpperCase(); if (!/^[A-Z]{3}$/.test(patch.currency)) throw new AppError('Currency must be a 3-letter code like USD'); }
   if ('public_url' in patch && patch.public_url && !/^https?:\/\/[^\s"'<>]+$/i.test(patch.public_url)) throw new AppError('Public URL must start with https://');
@@ -388,7 +390,8 @@ function createTicket(data, actor) {
     if (data.status && !s.ticket_statuses.includes(data.status)) throw new AppError(`Unknown status. Valid: ${s.ticket_statuses.join(', ')}`);
     checkTicketFields(data);
     const number = nextNumber('tickets', s.ticket_prefix);
-    const tracking = crypto.randomBytes(6).toString('hex');
+    // High-entropy bearer token for public customer tracking links (192 bits).
+    const tracking = crypto.randomBytes(24).toString('hex');
     const r = run(
       `INSERT INTO tickets (number, customer_id, status, priority, assigned_to, due_date, device_type, brand, model, serial,
                             passcode, issue, pre_checklist, estimate, warranty_days, tracking_code, created_by, repair_type, custom)
@@ -567,7 +570,7 @@ function publicTicket(code) {
   const s = getSettings();
   return {
     number: full.number, status: full.status, statuses: s.ticket_statuses.filter((x) => x !== 'Cancelled'),
-    device: [full.brand, full.model].filter(Boolean).join(' ') || full.device_type, issue: full.issue,
+    device: [full.brand, full.model].filter(Boolean).join(' ') || full.device_type,
     estimate: full.estimate, due_date: full.due_date, created_at: full.created_at, updated_at: full.updated_at,
     updates: full.notes.filter((n) => n.type === 'diagnostic').map((n) => ({ body: n.body, at: n.created_at })),
     currency: s.currency,
@@ -610,10 +613,10 @@ function createInvoice({ customer_id = null, ticket_id = null, lines = [], disco
       return {
         item_id: item?.id || null, description: String(l.description || item?.name || 'Item'), qty: l.from_ticket ? num(l.qty, 1) : posQty(l.qty ?? 1),
         unit_price: Math.max(0, money(l.unit_price ?? item?.price ?? 0)), unit_cost: Math.max(0, num(l.unit_cost ?? item?.cost ?? 0)),
-        taxable: l.taxable ?? item?.taxable ?? 1 ? 1 : 0, from_ticket: !!l.from_ticket,
+        taxable: 0, from_ticket: !!l.from_ticket,
       };
     });
-    const totals = calcTotals(norm, discount, Number(s.tax_rate) || 0);
+    const totals = calcTotals(norm, discount, 0); // Non-GST business: never collect tax.
     const number = nextNumber('invoices', s.invoice_prefix);
     const r = run('INSERT INTO invoices (number, customer_id, ticket_id, subtotal, discount, tax, total, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)',
       number, customer_id, ticket_id, totals.subtotal, totals.discount, totals.tax, totals.total, notes, actor?.id || null);
@@ -825,6 +828,57 @@ function partsOrderList() {
   });
 }
 
+
+/* ---------------------------------------------------------------- used phones */
+function getUsedPhone(id) {
+  const p=get('SELECT * FROM used_phones WHERE id = ?',id);
+  if(!p) throw notFound('Used phone');
+  return {...p,profit:p.status==='sold'&&p.sale_price!==null?money(p.sale_price-p.purchase_price-p.additional_cost):null};
+}
+function listUsedPhones({q='',status=''}={}) {
+  const term=String(q||'').trim();
+  return all(`SELECT * FROM used_phones WHERE (?='' OR status=?) AND (?='' OR
+    lower(brand || ' ' || model || ' ' || variant || ' ' || imei1 || ' ' || imei2 || ' ' || seller_name || ' ' || seller_phone) LIKE '%' || lower(?) || '%')
+    ORDER BY id DESC LIMIT 500`,status,status,term,term).map(p=>({...p,profit:p.status==='sold'&&p.sale_price!==null?money(p.sale_price-p.purchase_price-p.additional_cost):null}));
+}
+function saveUsedPhone(data,id=null,actor=null) {
+  const p={...data};
+  for(const k of ['brand','model','imei1','seller_name','purchase_date'])p[k]=String(p[k]??'').trim();
+  if(!p.brand||!p.model||!p.seller_name||!isDate(p.purchase_date))throw new AppError('Brand, model, seller name and a valid purchase date are required');
+  for(const k of ['imei1','imei2']){p[k]=String(p[k]||'').replace(/\s+/g,'');if(p[k]&&!/^\d{15}$/.test(p[k]))throw new AppError(`${k.toUpperCase()} must contain exactly 15 digits`);}
+  if(!p.imei1)throw new AppError('IMEI 1 is required');
+  if(p.imei2&&p.imei1===p.imei2)throw new AppError('IMEI 1 and IMEI 2 must be different');
+  const condition=String(p.condition||'good');
+  if(!['new','excellent','good','fair','poor','for_parts'].includes(condition))throw new AppError('Invalid device condition');
+  const purchase=money(p.purchase_price),extra=money(p.additional_cost);
+  if(purchase<0||extra<0)throw new AppError('Purchase price and additional costs cannot be negative');
+  const duplicate=get('SELECT id FROM used_phones WHERE (imei1 = ? OR imei2 = ? OR (? <> \'\' AND (imei1 = ? OR imei2 = ?))) AND id <> ?',p.imei1,p.imei1,p.imei2,p.imei2,p.imei2,id||0);
+  if(duplicate)throw new AppError('This IMEI is already recorded on another device');
+  if(p.seller_id_last4 && !/^\d{4}$/.test(String(p.seller_id_last4).replace(/\s/g,'')))throw new AppError('Seller ID field must contain four digits only');
+  const fields={brand:p.brand,model:p.model,variant:String(p.variant||'').trim(),color:String(p.color||'').trim(),
+    imei1:p.imei1,imei2:p.imei2,condition,seller_name:p.seller_name,seller_phone:String(p.seller_phone||'').trim(),
+    seller_address:String(p.seller_address||'').trim(),seller_id_type:String(p.seller_id_type||'').trim(),
+    seller_id_last4:String(p.seller_id_last4||'').replace(/\s/g,'').slice(-4),purchase_price:purchase,additional_cost:extra,
+    purchase_date:p.purchase_date,notes:String(p.notes||'').trim()};
+  if(id){const old=getUsedPhone(id);if(old.status==='sold')throw new AppError('Sold phone details are locked; sale records are retained');
+    const cols=Object.keys(fields);run(`UPDATE used_phones SET ${cols.map(k=>`${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,...cols.map(k=>fields[k]),now(),id);
+    audit(actor?.name,'used_phone.update',{id,imei1:fields.imei1});return getUsedPhone(id);}
+  const cols=Object.keys(fields);const r=run(`INSERT INTO used_phones (${cols.join(', ')}, created_by) VALUES (${cols.map(()=>'?').join(', ')}, ?)`,...cols.map(k=>fields[k]),actor?.id||null);
+  audit(actor?.name,'used_phone.purchase',{id:Number(r.lastInsertRowid),imei1:fields.imei1,purchase_price:purchase});return getUsedPhone(Number(r.lastInsertRowid));
+}
+function sellUsedPhone(id,{buyer_name='',buyer_phone='',sale_price,sale_date=localToday()}={},actor=null){
+  return tx(()=>{
+    const p=getUsedPhone(id);if(p.status!=='available')throw new AppError('Only an available phone can be sold');
+    const price=money(sale_price);if(!(price>0))throw new AppError('Sale price must be greater than zero');
+    if(!isDate(sale_date))throw new AppError('A valid sale date is required');
+    const r=run("UPDATE used_phones SET status='sold', buyer_name=?, buyer_phone=?, sale_price=?, sale_date=?, updated_at=? WHERE id=? AND status='available'",
+      String(buyer_name).trim(),String(buyer_phone).trim(),price,sale_date,now(),id);
+    if(!r.changes)throw new AppError('This phone has already been sold');
+    audit(actor?.name,'used_phone.sale',{id,sale_price:price,profit:money(price-p.purchase_price-p.additional_cost)});
+    return getUsedPhone(id);
+  });
+}
+
 // ---------------------------------------------------------------- appointments
 function listAppointments({ from = '', to = '' } = {}) {
   return all(`SELECT a.*, COALESCE(c.first_name || ' ' || c.last_name, a.name) AS customer_name, COALESCE(c.phone, a.phone) AS customer_phone
@@ -955,5 +1009,6 @@ module.exports = {
   createInvoice, getInvoice, listInvoices, recordPayment, voidInvoice,
   listPOs, getPO, createPO, setPOStatus, receivePO, partsOrderList,
   listAppointments, bookAppointment, updateAppointment, clock, clockStatus,
+  listUsedPhones, getUsedPhone, saveUsedPhone, sellUsedPhone,
   report, dashboard, localToday, defaultSupplier,
 };

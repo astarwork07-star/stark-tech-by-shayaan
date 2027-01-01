@@ -15,11 +15,12 @@ const add = (method, path, access, fn) => {
 };
 
 // ---- public (no login)
-add('GET', '/status', 'public', () => ({ setup_required: A.needsSetup(), setup_code_required: A.needsSetup() && !!process.env.SETUP_CODE, store_name: S.getSettings().store_name }));
+add('GET', '/status', 'public', () => ({ setup_required: A.needsSetup(), setup_code_required: A.needsSetup(), setup_blocked: A.needsSetup() && !process.env.SETUP_CODE, store_name: S.getSettings().store_name }));
 add('POST', '/setup', 'public', (c) => {
   if (!A.needsSetup()) throw new S.AppError('Already set up', 403);
-  // Optional: set SETUP_CODE in the environment so only you can create the first account.
-  if (process.env.SETUP_CODE && String(c.body.setup_code || '') !== process.env.SETUP_CODE) throw new S.AppError('Wrong setup code', 403);
+  // Fail closed: first-owner setup is disabled until a private setup secret is configured.
+  if (!process.env.SETUP_CODE) throw new S.AppError('Owner setup is locked. Configure the SETUP_CODE secret in the server environment first.', 503);
+  if (String(c.body.setup_code || '') !== process.env.SETUP_CODE) throw new S.AppError('Wrong setup code', 403);
   const { store_name, sample_data, timezone, setup_code, ...user } = c.body;
   const u = A.saveUser({ name: user.name, email: user.email, password: user.password, role: 'admin' });
   const patch = {};
@@ -85,6 +86,11 @@ add('POST', '/items/:id/adjust', 'manager', (c) => S.adjustStock({ ...c.body, it
 add('POST', '/items/:id/serials', 'manager', (c) => S.addSerials({ item_id: c.id, serials: c.body.serials || [] }, c.user));
 add('POST', '/stock-count', 'manager', (c) => S.stockCount(c.body, c.user));
 
+add('GET', '/used-phones', 'manager', (c) => S.listUsedPhones(c.query));
+add('POST', '/used-phones', 'manager', (c) => S.saveUsedPhone(c.body, null, c.user));
+add('GET', '/used-phones/:id', 'manager', (c) => S.getUsedPhone(c.id));
+add('PUT', '/used-phones/:id', 'manager', (c) => S.saveUsedPhone(c.body, c.id, c.user));
+add('POST', '/used-phones/:id/sell', 'manager', (c) => S.sellUsedPhone(c.id, c.body, c.user));
 add('GET', '/prices', 'tech', (c) => S.listPrices(c.query));
 add('POST', '/prices', 'manager', (c) => S.savePrice(c.body));
 add('PUT', '/prices/:id', 'manager', (c) => S.savePrice(c.body, c.id));
@@ -115,11 +121,26 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 // Browsers send Origin on every POST/PUT/DELETE; fall back to Sec-Fetch-Site for older ones.
 function sameOrigin(request, url) {
   const origin = request.headers.get('origin');
-  if (origin) { try { return new URL(origin).host === url.host; } catch { return false; } } // host only: works behind HTTPS proxies
+  if (origin) { try { return new URL(origin).origin === url.origin; } catch { return false; } }
   const site = request.headers.get('sec-fetch-site');
   return !site || site === 'same-origin' || site === 'none';
 }
 const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(name + '='))?.slice(name.length + 1);
+
+// Read-only integration keys receive a minimised view. Never expose device credentials,
+// tracking bearer tokens or direct customer/seller contact and identity data to integrations.
+const INTEGRATION_PRIVATE_FIELDS = new Set([
+  'passcode', 'serial', 'imei1', 'imei2', 'tracking_code', 'signature',
+  'phone', 'email', 'address', 'customer_phone', 'customer_email', 'customer_name', 'seller_name', 'seller_phone', 'seller_address',
+  'seller_id_type', 'seller_id_last4', 'buyer_name', 'buyer_phone',
+]);
+function redactIntegrationData(value) {
+  if (Array.isArray(value)) return value.map(redactIntegrationData);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !INTEGRATION_PRIVATE_FIELDS.has(key.toLowerCase()))
+    .map(([key, item]) => [key, redactIntegrationData(item)]));
+}
 
 async function handleApi(request, path, ip = '') {
   const url = new URL(request.url);
@@ -137,7 +158,7 @@ async function handleApi(request, path, ip = '') {
     origin: url.origin,
     ip,
     login: (id) => { headers['Set-Cookie'] = `${COOKIE}=${encodeURIComponent(A.makeSession(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${14 * 86400}${secure}`; },
-    logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; Max-Age=0`; },
+    logout: () => { headers['Set-Cookie'] = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`; },
   };
   c.id = Number(c.params.id);
 
@@ -154,10 +175,13 @@ async function handleApi(request, path, ip = '') {
       c.user = bearer ? A.checkApiKey(auth.slice(7).trim()) : A.readSession(cookie);
       if (!c.user) return json({ error: 'Not signed in' }, 401);
       if (rank[c.user.role] < rank[route.access]) return json({ error: `Requires ${route.access} role` }, 403);
+      // Integration keys are deliberately read-only: staff must use their signed-in session for changes.
+      if (c.user.api_key_read_only && !['GET', 'HEAD'].includes(request.method)) return json({ error: 'API keys are read-only. Sign in to the shop dashboard to make changes.' }, 403);
       // Cookie-authenticated writes must come from our own pages (CSRF protection).
       if (!bearer && request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
     } else if (request.method !== 'GET' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked' }, 403);
-    return json(await route.fn(c), 200, headers);
+    const result = await route.fn(c);
+    return json(c.user?.api_key_read_only ? redactIntegrationData(result) : result, 200, headers);
   } catch (e) {
     const f = S.friendlyError(e);
     if (!f) { console.error(e); return json({ error: 'Server error' }, 500); }

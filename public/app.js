@@ -1,4 +1,4 @@
-/* OpenRepairPOS web app — plain JavaScript, no build step. Edit and reload. */
+/* STARK TECH BY SHAYAAN web app — plain JavaScript, no build step. Edit and reload. */
 'use strict';
 
 // ------------------------------------------------------------------ helpers
@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let S = {}; // settings
 let ME = null;
-const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: S.currency || 'USD' }).format(Number(n) || 0);
+const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: S.currency || 'INR' }).format(Number(n) || 0);
 const dt = (s) => (s ? new Date(s.includes('T') || s.endsWith('Z') ? s : s.replace(' ', 'T') + 'Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const d = (s) => (s ? new Date(s.length === 10 ? s + 'T12:00' : s.replace(' ', 'T') + (s.includes('T') ? '' : 'Z')).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
 // Local calendar date (YYYY-MM-DD) in the browser's time zone, optionally offset by days.
@@ -94,7 +94,7 @@ async function boot() {
 }
 function renderSetup(st = {}) {
   $('#app').innerHTML = `<div class="auth"><form class="card" id="f">
-    <h1>Welcome to OpenRepairPOS</h1><p class="muted">Create the owner account for your shop.</p>
+    <h1>Welcome to STARK TECH BY SHAYAAN</h1><p class="muted">Create the owner account for your shop.</p>
     ${field('Shop name', inp('store_name', '', 'required autofocus'))}
     ${field('Your name', inp('name', '', 'required'))}
     ${field('Email', inp('email', '', 'type="email" required'))}
@@ -107,7 +107,7 @@ function renderSetup(st = {}) {
 }
 function renderLogin(name) {
   $('#app').innerHTML = `<div class="auth"><form class="card" id="f">
-    <h1>${esc(name || 'OpenRepairPOS')}</h1><p class="muted">Sign in to continue.</p>
+    <h1>${esc(name || 'STARK TECH BY SHAYAAN')}</h1><p class="muted">Sign in to continue.</p>
     ${field('Email', inp('email', '', 'type="email" required autofocus'))}
     ${field('Password', inp('password', '', 'type="password" required'))}
     <button class="btn primary">Sign in</button></form></div>`;
@@ -118,16 +118,22 @@ function renderLogin(name) {
 const NAV = [
   ['#/', 'Dashboard', 'tech'], ['#/tickets', 'Tickets', 'tech'], ['#/pos', 'Point of Sale', 'tech'], ['#/customers', 'Customers', 'tech'],
   ['#/invoices', 'Invoices', 'tech'], ['#/appointments', 'Appointments', 'tech'], ['#/inventory', 'Inventory', 'tech'],
-  ['#/prices', 'Repair Prices', 'tech'], ['#/purchase-orders', 'Purchase Orders', 'manager'], ['#/reports', 'Reports', 'manager'], ['#/settings', 'Settings', 'admin'],
+  ['#/prices', 'Repair Prices', 'tech'], ['#/used-phones', 'Used Phones', 'tech'], ['#/purchase-orders', 'Purchase Orders', 'manager'], ['#/reports', 'Reports', 'manager'], ['#/settings', 'Settings', 'admin'],
 ];
 const ROUTES = [
   [/^\/$/, pageDashboard], [/^\/tickets$/, pageTickets], [/^\/tickets\/new$/, pageNewTicket], [/^\/tickets\/(\d+)$/, pageTicket],
   [/^\/customers$/, pageCustomers], [/^\/customers\/(\d+)$/, pageCustomer], [/^\/inventory$/, pageInventory], [/^\/inventory\/(\d+)$/, pageItem],
-  [/^\/prices$/, pagePrices], [/^\/pos$/, pagePOS], [/^\/invoices$/, pageInvoices], [/^\/invoices\/(\d+)$/, pageInvoice],
+  [/^\/prices$/, pagePrices], [/^\/used-phones$/, pageUsedPhones], [/^\/pos$/, pagePOS], [/^\/invoices$/, pageInvoices], [/^\/invoices\/(\d+)$/, pageInvoice],
   [/^\/purchase-orders$/, pagePOs], [/^\/purchase-orders\/(\d+)$/, pagePO], [/^\/appointments$/, pageAppointments],
   [/^\/reports$/, pageReports], [/^\/settings(?:\/(\w+))?$/, pageSettings],
 ];
 window.addEventListener('hashchange', () => ME && route());
+function animateView(root = document) {
+  if (!window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const items = [...root.querySelectorAll('.top, .card, .stat, .lane')];
+  if (!items.length) return;
+  window.gsap.fromTo(items, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .42, stagger: .045, ease: 'power2.out', clearProps: 'transform' });
+}
 function shell() {
   if ($('#main')) return $('#main');
   $('#app').innerHTML = `<div class="shell">
@@ -135,14 +141,14 @@ function shell() {
       <nav>${NAV.filter((n) => isRole(n[2])).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
       <div class="foot"><div><b>${esc(ME.name)}</b> · ${esc(ME.role)}</div>
         <div class="row" style="margin-top:6px"><button class="btn sm" id="clock">${ME.clocked_in ? 'Clock out' : 'Clock in'}</button><a href="#" id="logout">Sign out</a></div>
-        <div style="margin-top:10px"><a href="https://openrepairpos.com" target="_blank" rel="noopener">OpenRepairPOS</a> · free & open source${S.p4c_enabled ? '<br>Parts by <a href="https://parts4cells.com" target="_blank" rel="noopener">Parts4Cells</a>' : ''}</div></div>
+        <div style="margin-top:10px"><a href="https://openrepairpos.com" target="_blank" rel="noopener">STARK TECH BY SHAYAAN</a> · free & open source${S.p4c_enabled ? '<br>Parts by <a href="https://parts4cells.com" target="_blank" rel="noopener">Parts4Cells</a>' : ''}</div></div>
     </aside><main id="main"></main></div>`;
   drawTimerBadge();
   $('#logout').onclick = act(async () => { await POST('/logout'); ME = null; boot(); });
   $('#clock').onclick = act(async (e) => { const r = await POST('/clock/' + (ME.clocked_in ? 'out' : 'in')); ME.clocked_in = r.clocked_in; $('#clock').textContent = r.clocked_in ? 'Clock out' : 'Clock in'; toast(r.clocked_in ? 'Clocked in' : 'Clocked out'); });
   return $('#main');
 }
-function refreshLogo() { const l = $('.logo'); if (l) l.innerHTML = `<i></i>${esc(S.store_name)}`; document.title = `${S.store_name} · OpenRepairPOS`; }
+function refreshLogo() { const l = $('.logo'); if (l) l.innerHTML = `<i></i>${esc(S.store_name)}`; document.title = `${S.store_name} · STARK TECH BY SHAYAAN`; }
 function drawTimerBadge() {
   let b = $('#timer-badge');
   if (!b) { b = document.createElement('a'); b.id = 'timer-badge'; b.className = 'pill ok'; b.style.cssText = 'display:block;margin:10px 10px 0;text-align:center'; $('.side nav')?.after(b); }
@@ -162,10 +168,11 @@ async function route() {
     if (m) {
       main.innerHTML = '<div class="muted">Loading…</div>';
       try { await fn(main, ...m.slice(1)); } catch (e) { if (e.message !== 'Signed out') main.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+      animateView(main);
       return;
     }
   }
-  main.innerHTML = '<div class="card empty">Page not found</div>';
+  main.innerHTML = '<div class="card empty">Page not found</div>'; animateView(main);
 }
 const pageTop = (title, actions = '') => `<div class="top"><div class="row"><button class="btn sm menu-btn" data-action="menu" aria-label="Menu">☰</button><h1>${title}</h1></div><div class="actions">${actions}</div></div>`;
 
@@ -454,6 +461,41 @@ async function pageCustomer(el, id) {
   };
 }
 
+
+/* ---------------------------------------------------------------- used phone trading */
+async function pageUsedPhones(el) {
+  el.innerHTML=pageTop('Used Phone Buy / Sell',isRole('manager')?'<button class="btn primary" id="buy">+ Record purchase</button>':'')+
+    '<div class="grid g4" id="upstats" style="margin-bottom:14px"></div><div class="card"><div class="row"><input class="grow" id="upq" placeholder="Search model, IMEI, seller or phone…">'+sel('upstatus',[['','All statuses'],['available','Available'],['sold','Sold']],'')+'</div><div id="upresults" style="margin-top:12px"></div></div>';
+  const load=async()=>{const rows=await GET('/used-phones?q='+encodeURIComponent($('#upq').value)+'&status='+encodeURIComponent($('[name=upstatus]',el).value));
+    const allRows=await GET('/used-phones'),sold=allRows.filter(p=>p.status==='sold'),profit=sold.reduce((n,p)=>n+(Number(p.profit)||0),0);
+    $('#upstats').innerHTML='<div class="card stat"><div class="n">'+allRows.length+'</div><div class="l">Devices recorded</div></div><div class="card stat"><div class="n">'+allRows.filter(p=>p.status==='available').length+'</div><div class="l">Available stock</div></div><div class="card stat"><div class="n">'+sold.length+'</div><div class="l">Devices sold</div></div><div class="card stat '+(profit<0?'alert':'')+'"><div class="n">'+money(profit)+'</div><div class="l">Realised net profit</div></div>';
+    $('#upresults').innerHTML=rows.length?'<div class="table-wrap"><table><tr><th>Device / IMEI</th><th>Condition</th><th>Seller</th><th class="right">Purchase</th><th>Status</th><th class="right">Sale / Profit</th><th></th></tr>'+
+      rows.map(p=>'<tr><td><b>'+esc(p.brand)+' '+esc(p.model)+'</b><div class="small muted">'+esc(p.variant)+' '+esc(p.color)+'</div><div class="small mono muted">'+esc(p.imei1)+'</div></td><td>'+esc(p.condition.replace('_',' '))+'</td><td>'+esc(p.seller_name)+'<div class="small muted">'+esc(p.seller_phone)+'</div></td><td class="right">'+money(p.purchase_price)+'<div class="small muted">Extra: '+money(p.additional_cost)+'</div></td><td>'+(p.status==='sold'?'<span class="pill ok">Sold</span>':'<span class="pill warn">Available</span>')+'</td><td class="right">'+(p.status==='sold'?money(p.sale_price)+'<div class="small muted">Net: <b>'+money(p.profit)+'</b></div>':'—')+'</td><td class="right">'+(p.status==='available'&&isRole('manager')?'<button class="btn sm" data-edit="'+p.id+'">Edit</button> <button class="btn sm primary" data-sell="'+p.id+'">Sell</button>':'')+'</td></tr>').join('')+'</table></div>':'<div class="empty">No used phones match this search.</div>';
+    $$('[data-edit]',el).forEach(b=>b.onclick=()=>usedPhoneForm(rows.find(p=>p.id==b.dataset.edit),load));
+    $$('[data-sell]',el).forEach(b=>b.onclick=()=>sellUsedPhoneForm(rows.find(p=>p.id==b.dataset.sell),load));};
+  let timer;$('#upq').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,180);};$('[name=upstatus]',el).onchange=load;
+  if($('#buy'))$('#buy').onclick=()=>usedPhoneForm(null,load);await load();
+}
+function usedPhoneForm(p,reload){
+  const m=modal('<h2>'+(p?'Edit purchase record':'Record used phone purchase')+'</h2><form id="upform"><div class="grid g2">'+
+    field('Brand',inp('brand',p?.brand,'required autofocus'))+field('Model',inp('model',p?.model,'required'))+field('Variant / storage',inp('variant',p?.variant,'placeholder="8GB / 128GB"'))+field('Colour',inp('color',p?.color))+
+    field('IMEI 1 (15 digits)',inp('imei1',p?.imei1,'inputmode="numeric" minlength="15" maxlength="15" required'))+field('IMEI 2 (optional)',inp('imei2',p?.imei2,'inputmode="numeric" minlength="15" maxlength="15'))+
+    field('Condition',sel('condition',[['new','New / unused'],['excellent','Excellent'],['good','Good'],['fair','Fair'],['poor','Poor'],['for_parts','For parts']],p?.condition||'good'))+
+    field('Purchase date',inp('purchase_date',p?.purchase_date||today(),'type="date" required'))+field('Purchase price (₹)',inp('purchase_price',p?.purchase_price??'','type="number" min="0" step="0.01" required'))+
+    field('Repair / additional cost (₹)',inp('additional_cost',p?.additional_cost??0,'type="number" min="0" step="0.01'))+field('Seller name',inp('seller_name',p?.seller_name,'required'))+
+    field('Seller phone',inp('seller_phone',p?.seller_phone,'type="tel"'))+field('Seller address',inp('seller_address',p?.seller_address))+field('Seller ID type (optional)',inp('seller_id_type',p?.seller_id_type,'placeholder="e.g. Aadhaar / PAN"'))+
+    field('Last 4 digits only (optional)',inp('seller_id_last4',p?.seller_id_last4,'inputmode="numeric" maxlength="4'))+'</div>'+field('Notes / accessories / defects','<textarea name="notes">'+esc(p?.notes||'')+'</textarea>')+
+    '<p class="small muted">Store only the last four digits of seller identity documents. Verify seller identity and device ownership before purchase.</p><div class="row"><button class="btn primary">Save purchase</button><button type="button" class="btn" data-action="close-modal">Cancel</button></div></form>',{wide:true});
+  $('#upform',m).onsubmit=act(async e=>{const data=form(e.target);p?await PUT('/used-phones/'+p.id,data):await POST('/used-phones',data);closeModal();toast('Purchase record saved');reload();});
+}
+function sellUsedPhoneForm(p,reload){
+  const cost=Number(p.purchase_price)+Number(p.additional_cost);
+  const m=modal('<h2>Sell '+esc(p.brand)+' '+esc(p.model)+'</h2><p class="small muted">IMEI: <span class="mono">'+esc(p.imei1)+'</span> · Total cost basis: <b>'+money(cost)+'</b></p><form id="upsell"><div class="grid g2">'+
+    field('Buyer name',inp('buyer_name','','autofocus'))+field('Buyer phone',inp('buyer_phone','','type="tel"'))+field('Sale price (₹)',inp('sale_price','','type="number" min="0.01" step="0.01" required'))+
+    field('Sale date',inp('sale_date',today(),'type="date" required'))+'</div><div class="card" id="upprofit" style="margin-bottom:12px;box-shadow:none"><b>Estimated net profit: —</b></div><div class="row"><button class="btn primary">Confirm sale</button><button type="button" class="btn" data-action="close-modal">Cancel</button></div></form>');
+  const price=$('[name=sale_price]',m),preview=$('#upprofit',m);price.oninput=()=>{const v=Number(price.value);preview.innerHTML='<b>Estimated net profit: '+(price.value?money(v-cost):'—')+'</b>';};
+  $('#upsell',m).onsubmit=act(async e=>{await POST('/used-phones/'+p.id+'/sell',form(e.target));closeModal();toast('Sale recorded');reload();});
+}
 // ------------------------------------------------------------------ inventory
 async function pageInventory(el) {
   el.innerHTML = pageTop('Inventory', `${isRole('manager') ? '<button class="btn" id="imp">Import CSV</button><button class="btn" id="count">Stock count</button><button class="btn primary" id="new">+ New item</button>' : ''}`) + `
@@ -482,7 +524,7 @@ function editItem(i, done) {
     ${field('Category', inp('category', i?.category))}${field('Supplier', inp('supplier', i?.supplier ?? (S.p4c_enabled ? 'Parts4Cells' : ''), 'list="sup"'))}
     ${field('Supplier SKU', inp('supplier_sku', i?.supplier_sku))}${field('Low-stock level', inp('min_stock', i?.min_stock ?? 2, 'type="number" step="1"'))}
     ${field('Cost', inp('cost', i?.cost ?? '', 'type="number" step="0.01"'))}${field('Price', inp('price', i?.price ?? '', 'type="number" step="0.01"'))}
-    ${i ? '' : field('Opening stock', inp('stock', 0, 'type="number"'))}<div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="taxable" ${i?.taxable === 0 ? '' : 'checked'}> Taxable</label></div>
+    ${i ? '' : field('Opening stock', inp('stock', 0, 'type="number"'))}
     </div><datalist id="sup">${S.p4c_enabled ? '<option value="Parts4Cells">' : ''}</datalist><button class="btn primary">Save</button></form>`);
   $('#itf', m).onsubmit = act(async (e) => { const f = form(e.target); const r = i ? await PUT('/items/' + i.id, f) : await POST('/items', f); closeModal(); done(r); });
 }
@@ -572,17 +614,16 @@ async function pagePOS(el) {
     $('#tiles').innerHTML = list.map((i) => `<button class="tile" data-id="${i.id}"><b>${esc(i.name)}</b><span class="muted small">${money(i.price)}${i.kind !== 'service' ? ` · ${i.stock} left` : ''}</span></button>`).join('') || '<div class="muted">No match</div>';
     $$('.tile', el).forEach((b) => (b.onclick = () => add(items.find((i) => i.id == b.dataset.id))));
   };
-  const add = (i) => { const l = cart.find((x) => x.item_id === i.id); l ? l.qty++ : cart.push({ item_id: i.id, description: i.name, qty: 1, unit_price: i.price, taxable: i.taxable }); draw(); };
+  const add = (i) => { const l = cart.find((x) => x.item_id === i.id); l ? l.qty++ : cart.push({ item_id: i.id, description: i.name, qty: 1, unit_price: i.price, taxable: 0 }); draw(); };
   const totals = () => {
     const sub = cart.reduce((a, l) => a + l.qty * l.unit_price, 0);
-    const taxBase = cart.reduce((a, l) => a + (l.taxable ? l.qty * l.unit_price : 0), 0);
-    const disc = Math.min(discount, sub); const tax = Math.max(0, taxBase - (sub ? disc * taxBase / sub : 0)) * (S.tax_rate / 100);
+    const disc = Math.min(discount, sub); const tax = 0;
     return { sub, disc, tax: Math.round(tax * 100) / 100, total: Math.round((sub - disc + tax) * 100) / 100 };
   };
   const drawTotals = () => {
     const t = totals();
     const box = $('#tot'); if (!box) return;
-    box.innerHTML = `<tr><td>Subtotal</td><td class="right">${money(t.sub)}</td></tr><tr><td>Discount</td><td class="right">−${money(t.disc)}</td></tr><tr><td>Tax (${esc(S.tax_rate)}%)</td><td class="right">${money(t.tax)}</td></tr><tr class="grand"><td>Total</td><td class="right">${money(t.total)}</td></tr>`;
+    box.innerHTML = `<tr><td>Subtotal</td><td class="right">${money(t.sub)}</td></tr><tr><td>Discount</td><td class="right">−${money(t.disc)}</td></tr><tr class="grand"><td>Total</td><td class="right">${money(t.total)}</td></tr>`;
   };
   // Inputs update the cart and totals on every keystroke without rebuilding the buttons,
   // so a click on Cash/Card right after typing is never lost.
@@ -634,7 +675,7 @@ async function pageInvoice(el, id) {
   const doc = () => `<div class="doc">${docHead(i.status === 'paid' ? 'Receipt' : 'Invoice', i.number, i.created_at)}
     <p><b>Bill to:</b> ${esc(i.customer_name || 'Walk-in customer')}<br>${esc(i.customer_phone || '')} ${esc(i.customer_email || '')}${i.ticket_number ? `<br><b>Repair ticket:</b> ${esc(i.ticket_number)} · Warranty ${esc(i.warranty_days)} days` : ''}</p>
     <table><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>${i.lines.map((l) => `<tr><td>${esc(l.description)}</td><td style="text-align:right">${l.qty}</td><td style="text-align:right">${money(l.unit_price)}</td><td style="text-align:right">${money(l.qty * l.unit_price)}</td></tr>`).join('')}</table>
-    <table class="totals" style="width:280px;margin-left:auto;margin-top:8px"><tr><td>Subtotal</td><td class="right">${money(i.subtotal)}</td></tr>${i.discount ? `<tr><td>Discount</td><td class="right">−${money(i.discount)}</td></tr>` : ''}<tr><td>Tax</td><td class="right">${money(i.tax)}</td></tr><tr class="grand"><td>Total</td><td class="right">${money(i.total)}</td></tr><tr><td>Paid</td><td class="right">${money(i.paid)}</td></tr><tr><td><b>Balance</b></td><td class="right"><b>${money(i.balance)}</b></td></tr>${i.overpaid ? `<tr><td colspan="2" class="small">Deposit exceeded the total by ${money(i.overpaid)} — added to the customer's store credit.</td></tr>` : ''}</table>
+    <table class="totals" style="width:280px;margin-left:auto;margin-top:8px"><tr><td>Subtotal</td><td class="right">${money(i.subtotal)}</td></tr>${i.discount ? `<tr><td>Discount</td><td class="right">−${money(i.discount)}</td></tr>` : ''}<tr class="grand"><td>Total</td><td class="right">${money(i.total)}</td></tr><tr><td>Paid</td><td class="right">${money(i.paid)}</td></tr><tr><td><b>Balance</b></td><td class="right"><b>${money(i.balance)}</b></td></tr>${i.overpaid ? `<tr><td colspan="2" class="small">Deposit exceeded the total by ${money(i.overpaid)} — added to the customer's store credit.</td></tr>` : ''}</table>
     ${i.payments.length ? `<p class="small">Payments: ${i.payments.map((p) => `${esc(p.method)} ${money(p.amount)} (${dt(p.created_at)})`).join('; ')}</p>` : ''}<p class="small">${esc(S.terms)}</p></div>`;
   el.innerHTML = pageTop(`Invoice <span class="mono">${esc(i.number)}</span> ${statusPill(i.status)}`, `<button class="btn" id="printdoc">Print</button>${i.balance > 0 && i.status !== 'void' ? '<button class="btn primary" id="pay">Take payment</button>' : ''}${isRole('manager') && i.status !== 'void' ? '<button class="btn danger" id="void">Void</button>' : ''}`) + `<div class="card">${doc()}</div>`;
   $('#printdoc').onclick = () => printHTML(doc());
@@ -717,12 +758,12 @@ async function pageReports(el) {
   const r = await GET('/reports?' + q);
   const max = Math.max(1, ...r.daily.map((x) => x.revenue));
   el.innerHTML = pageTop('Reports', `<form class="row" id="rf"><input type="date" name="from" value="${esc(r.from)}"><input type="date" name="to" value="${esc(r.to)}"><button class="btn">Apply</button><button type="button" class="btn" id="csv">Export CSV</button></form>`) + `
-  <div class="grid g4"><div class="card stat"><div class="n">${money(r.sales.revenue)}</div><div class="l">Revenue (incl. tax)</div></div><div class="card stat"><div class="n">${money(r.sales.gross_profit)}</div><div class="l">Gross profit</div></div>
+  <div class="grid g4"><div class="card stat"><div class="n">${money(r.sales.revenue)}</div><div class="l">Sales revenue</div></div><div class="card stat"><div class="n">${money(r.sales.gross_profit)}</div><div class="l">Gross profit</div></div>
     <div class="card stat"><div class="n">${r.tickets_closed}<span class="muted" style="font-size:14px"> / ${r.tickets_created}</span></div><div class="l">Tickets closed / created</div></div><div class="card stat"><div class="n">${money(r.inventory_value)}</div><div class="l">Inventory value (cost)</div></div></div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h2>Daily sales</h2>${r.daily.map((x) => `<div class="row small" style="margin:3px 0"><span style="width:84px">${d(x.day)}</span><div class="grow"><div class="bar" style="width:${(x.revenue / max) * 100}%"></div></div><span style="width:80px" class="right">${money(x.revenue)}</span></div>`).join('') || '<div class="muted">No sales in range.</div>'}</div>
     <div class="card"><h2>Payments by method</h2><table>${r.payments_by_method.map((p) => `<tr><td>${esc(p.method)}</td><td class="right">${money(p.amount)}</td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</table>
-      <h2 style="margin-top:14px">Summary</h2><table><tr><td>Invoices</td><td class="right">${r.sales.invoices}</td></tr><tr><td>Tax collected</td><td class="right">${money(r.sales.tax)}</td></tr><tr><td>Cost of goods</td><td class="right">${money(r.sales.cogs)}</td></tr><tr><td>Outstanding balances</td><td class="right">${money(r.sales.outstanding)}</td></tr></table></div>
+      <h2 style="margin-top:14px">Summary</h2><table><tr><td>Invoices</td><td class="right">${r.sales.invoices}</td></tr><tr><td>Cost of goods</td><td class="right">${money(r.sales.cogs)}</td></tr><tr><td>Outstanding balances</td><td class="right">${money(r.sales.outstanding)}</td></tr></table></div>
     <div class="card"><h2>Top devices repaired</h2><table>${r.top_repairs.map((x) => `<tr><td>${esc(x.device)}</td><td class="right">${x.n}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
     <div class="card"><h2>Top sellers</h2><table>${r.top_items.map((x) => `<tr><td>${esc(x.description)}</td><td class="right">${x.qty}</td><td class="right">${money(x.revenue)}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
     <div class="card"><h2>Open tickets by status</h2><table>${r.tickets_by_status.filter((x) => !S.closed_statuses.includes(x.status)).map((x) => `<tr><td>${statusPill(x.status)}</td><td class="right">${x.n}</td></tr>`).join('')}</table>
@@ -773,26 +814,25 @@ async function pageSettings(el, tab = 'store') {
     const keys = await GET('/api-keys');
     const base = (S.public_url || location.origin).replace(/\/$/, '');
     t.innerHTML = `<div class="grid g2"><div class="card"><h2>Connect Claude or ChatGPT</h2>
-      <p>OpenRepairPOS includes an <b>MCP server</b>, so AI assistants can look up tickets, quote repairs, book appointments, check stock and run reports for you.</p>
+      <p>STARK TECH BY SHAYAAN includes an <b>MCP server</b>, so AI assistants can look up tickets, customers, invoices, quote repairs, check stock and run read-only reports. Integration keys cannot create or modify records.</p>
       <h3>1. Create a key</h3><p class="small">Create an API key below and copy it (it's shown once).</p>
-      <h3>2. Add the connector</h3><div class="small"><b>Claude</b> (claude.ai or desktop): Settings → Connectors → Add custom connector → paste the URL below.<br><b>ChatGPT</b>: Settings → Apps & Connectors → Advanced → Developer mode → Create connector → paste the URL, authentication “No authentication”.<br><b>Claude Code</b>: <span class="mono">claude mcp add --transport http openrepairpos ${esc(base)}/mcp --header "Authorization: Bearer YOUR_KEY"</span></div>
-      <div class="code" style="margin-top:8px">${esc(base)}/mcp/YOUR_KEY</div>
-      <p class="small muted">Your server must be reachable from the internet over HTTPS for Claude.ai and ChatGPT to connect (see README → Deploy). Treat the URL like a password.</p></div>
+      <h3>2. Configure the connector</h3><div class="small">MCP endpoint: <span class="mono">${esc(base)}/mcp</span><br>Authentication: HTTP Bearer token. Add an <span class="mono">Authorization</span> header with value <span class="mono">Bearer YOUR_KEY</span> in the client. Never put the key in the URL.</div>
+      <p class="small muted">Use a connector that supports custom Authorization headers. Your server must be reachable over HTTPS.</p></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>API keys</h2><button class="btn primary" id="nk">+ Create key</button></div><div id="newkey"></div>
       ${keys.length ? `<table><tr><th>Name</th><th>Key</th><th>Last used</th><th></th></tr>${keys.map((k) => `<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.prefix)}…</td><td>${k.last_used_at ? dt(k.last_used_at) : 'never'}</td><td class="right"><button class="btn sm danger" data-k="${k.id}">Revoke</button></td></tr>`).join('')}</table>` : '<div class="muted">No keys yet.</div>'}
-      <p class="small muted">The same keys work for the REST API: <span class="mono">Authorization: Bearer orp_…</span> on any <span class="mono">/api/…</span> endpoint.</p></div></div>`;
-    $('#nk').onclick = act(async () => { const name = prompt('Name this key (e.g. "Claude", "ChatGPT", "Zapier")', 'Claude'); if (!name) return; const k = await POST('/api-keys', { name }); await pageSettings(el, 'ai'); $('#newkey').innerHTML = `<div class="card p4c" style="margin:10px 0"><b>Copy now — it won't be shown again.</b><div class="code" style="margin-top:6px">MCP URL: ${esc(base)}/mcp/${esc(k.key)}\nKey: ${esc(k.key)}</div><p class="small muted" style="margin:6px 0">Prefer the header form (Authorization: Bearer …) where your AI client supports it — URLs can end up in logs.</p><button class="btn sm" id="cp">Copy MCP URL</button></div>`; $('#cp').onclick = () => navigator.clipboard.writeText(`${base}/mcp/${k.key}`).then(() => toast('Copied')); });
+      <p class="small muted">The same keys work for read-only REST API access: <span class="mono">Authorization: Bearer orp_…</span> on GET endpoints under <span class="mono">/api/…</span>. Changes must be made from the signed-in shop dashboard.</p></div></div>`;
+    $('#nk').onclick = act(async () => { const name = prompt('Name this key (e.g. "Claude", "ChatGPT", "Zapier")', 'Claude'); if (!name) return; const k = await POST('/api-keys', { name }); await pageSettings(el, 'ai'); $('#newkey').innerHTML = `<div class="card p4c" style="margin:10px 0"><b>Copy now — it won't be shown again.</b><div class="code" style="margin-top:6px">Endpoint: ${esc(base)}/mcp\nBearer key: ${esc(k.key)}</div><p class="small muted" style="margin:6px 0">Store this key in your connector's Authorization: Bearer header. Never paste it into a URL or public code.</p><button class="btn sm" id="cp">Copy API key</button></div>`; $('#cp').onclick = () => navigator.clipboard.writeText(k.key).then(() => toast('Copied')); });
     $$('[data-k]', t).forEach((b) => (b.onclick = act(async () => { if (!confirm('Revoke this key? Connected assistants will stop working.')) return; await DEL('/api-keys/' + b.dataset.k); pageSettings(el, 'ai'); })));
   }
   if (tab === 'integrations') {
     const EVENTS = ['ticket.created', 'ticket.status_changed', 'ticket.deposit', 'invoice.created', 'invoice.paid', 'invoice.voided', 'customer.created', 'appointment.booked', 'stock.low'];
     const hooks = [...(S.webhooks || [])];
     const draw = () => {
-      t.innerHTML = `<div class="card"><h2>Webhooks</h2><p>Send events to other apps — Zapier, Make, n8n, Google Sheets, your own scripts or a plugin. OpenRepairPOS POSTs JSON to each URL when the selected events happen.</p>
+      t.innerHTML = `<div class="card"><h2>Webhooks</h2><p>Send events to other apps — Zapier, Make, n8n, Google Sheets, your own scripts or a plugin. STARK TECH BY SHAYAAN POSTs JSON to each URL when the selected events happen.</p>
         ${hooks.map((h, i) => `<div class="card" style="margin-bottom:10px;box-shadow:none"><div class="row"><input class="grow" data-url="${i}" value="${esc(h.url)}" placeholder="https://hooks.zapier.com/…"><button class="btn sm danger" data-del="${i}">Remove</button></div>
           <div class="checks" style="margin-top:8px"><label class="check"><input type="checkbox" data-ev="${i}" value="*" ${(h.events || ['*']).includes('*') ? 'checked' : ''}> All events</label>${EVENTS.map((e) => `<label class="check"><input type="checkbox" data-ev="${i}" value="${e}" ${(h.events || []).includes(e) ? 'checked' : ''}> ${e}</label>`).join('')}</div></div>`).join('') || '<div class="muted" style="margin-bottom:10px">No webhooks yet.</div>'}
         <div class="row"><button class="btn" id="wadd">+ Add webhook</button><button class="btn primary" id="wsave">Save</button><button class="btn" id="wtest">Send test event</button></div>
-        <p class="small muted">Each request has a JSON body <span class="mono">{ event, at, data }</span>. Set a <span class="mono">WEBHOOK_SECRET</span> environment variable to sign requests (header <span class="mono">X-OpenRepairPOS-Signature</span>, HMAC-SHA256). For deeper integrations use the REST API or MCP keys from the AI & API tab.</p></div>`;
+        <p class="small muted">Each request has a JSON body <span class="mono">{ event, at, data }</span>. Set a <span class="mono">WEBHOOK_SECRET</span> environment variable to sign requests (header <span class="mono">X-STARK TECH BY SHAYAAN-Signature</span>, HMAC-SHA256). For deeper integrations use the REST API or MCP keys from the AI & API tab.</p></div>`;
       const collect = () => hooks.forEach((h, i) => { h.url = $(`[data-url="${i}"]`, t).value.trim(); const ev = $$(`[data-ev="${i}"]:checked`, t).map((x) => x.value); h.events = ev.includes('*') || !ev.length ? ['*'] : ev; });
       $('#wadd', t).onclick = () => { collect(); hooks.push({ url: '', events: ['*'] }); draw(); };
       $$('[data-del]', t).forEach((b) => (b.onclick = () => { collect(); hooks.splice(Number(b.dataset.del), 1); draw(); }));
@@ -802,10 +842,10 @@ async function pageSettings(el, tab = 'store') {
     draw();
   }
   if (tab === 'parts') {
-    t.innerHTML = `<form class="card p4c" id="sf"><h2>Parts4Cells</h2><p>OpenRepairPOS includes reorder links to Parts4Cells, a Houston, Texas wholesaler of phone and tablet replacement parts. Low-stock items get a "Find on Parts4Cells" link and purchase orders suggest Parts4Cells as the supplier. You can still buy from any supplier: just type its name on the purchase order or item.</p>
+    t.innerHTML = `<form class="card p4c" id="sf"><h2>Parts4Cells</h2><p>STARK TECH BY SHAYAAN includes reorder links to Parts4Cells, a Houston, Texas wholesaler of phone and tablet replacement parts. Low-stock items get a "Find on Parts4Cells" link and purchase orders suggest Parts4Cells as the supplier. You can still buy from any supplier: just type its name on the purchase order or item.</p>
       ${field('Your Parts4Cells account email (optional, for your reference)', inp('p4c_account_email', S.p4c_account_email, 'type="email"'))}
       <div class="row"><button class="btn primary">Save</button><a class="btn" href="https://parts4cells.com" target="_blank" rel="noopener">Open Parts4Cells ↗</a></div>
-      <p class="small muted">Tip: store the Parts4Cells SKU in each item's “Supplier SKU” field for exact matches. Nothing about your shop is sent to Parts4Cells. The links include a tag (utm_source=openrepairpos) so Parts4Cells can see a visit came from OpenRepairPOS; it doesn't identify your shop.</p></form>`;
+      <p class="small muted">Tip: store the Parts4Cells SKU in each item's “Supplier SKU” field for exact matches. Nothing about your shop is sent to Parts4Cells. The links include a tag (utm_source=openrepairpos) so Parts4Cells can see a visit came from STARK TECH BY SHAYAAN; it doesn't identify your shop.</p></form>`;
     $('#sf').onsubmit = saveForm($('#sf'), ['p4c_account_email']);
   }
 

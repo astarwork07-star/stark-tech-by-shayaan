@@ -118,6 +118,21 @@ const MIGRATIONS = [
   UPDATE invoice_lines SET from_ticket = 1 WHERE invoice_id IN (SELECT id FROM invoices WHERE ticket_id IS NOT NULL) AND description LIKE '%(' || (SELECT number FROM tickets WHERE tickets.id = (SELECT ticket_id FROM invoices WHERE invoices.id = invoice_lines.invoice_id)) || ')';
   UPDATE payments SET deposit_id = (SELECT d.id FROM ticket_deposits d WHERE d.invoice_id = payments.invoice_id AND d.amount = payments.amount AND d.method = payments.method LIMIT 1) WHERE reference LIKE 'Deposit%';
   `,
+  `
+  CREATE TABLE used_phones (
+    id INTEGER PRIMARY KEY, brand TEXT NOT NULL, model TEXT NOT NULL, variant TEXT DEFAULT '', color TEXT DEFAULT '',
+    imei1 TEXT NOT NULL UNIQUE, imei2 TEXT DEFAULT '', condition TEXT NOT NULL DEFAULT 'good',
+    seller_name TEXT NOT NULL, seller_phone TEXT DEFAULT '', seller_address TEXT DEFAULT '',
+    seller_id_type TEXT DEFAULT '', seller_id_last4 TEXT DEFAULT '',
+    purchase_price REAL NOT NULL DEFAULT 0, additional_cost REAL NOT NULL DEFAULT 0,
+    purchase_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'available',
+    buyer_name TEXT DEFAULT '', buyer_phone TEXT DEFAULT '', sale_price REAL, sale_date TEXT, notes TEXT DEFAULT '',
+    created_by INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE UNIQUE INDEX idx_used_phones_imei2 ON used_phones(imei2) WHERE imei2 <> '';
+  CREATE INDEX idx_used_phones_status ON used_phones(status);
+  CREATE INDEX idx_used_phones_purchase_date ON used_phones(purchase_date);
+  `,
 ];
 
 function migrate() {
