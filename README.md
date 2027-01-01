@@ -8,6 +8,7 @@ A single-shop phone repair and retail management platform built by customising [
 - Customer records and repair history
 - Point of sale, invoices, deposits, partial payments and payment recording
 - Spare-parts and retail inventory, serial/IMEI tracking and stock adjustments
+- Used phone buy/sell register with IMEI 1/2, seller details, condition, purchase and additional costs, buyer/sale records and realised profit
 - Repair price lists, appointments, purchase orders and reporting
 - Staff roles, technician timers and commissions
 - Customer repair-tracking links, REST API, webhooks and MCP integration
@@ -58,6 +59,7 @@ Cloudflare free-plan quotas and feature availability can change. Check current l
 - Configure notifications only after validating recipient and consent workflows.
 - Test invoice numbering, GST settings, UPI/payment recording and refunds.
 - Establish and test a database backup and recovery procedure.
+- Verify seller identity and device ownership before buying used phones; store only minimal seller identity data (for example, the last four digits), and restrict access to these records.
 - Do not store customer device unlock passcodes unless there is a clear operational need and an approved secure handling process.
 - Run the test suite and a manual end-to-end test before entering real customer records.
 
