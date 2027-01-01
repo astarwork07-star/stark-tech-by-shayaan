@@ -825,6 +825,50 @@ function partsOrderList() {
   });
 }
 
+
+/* ---------------------------------------------------------------- used phones */
+function getUsedPhone(id) {
+  const p=get('SELECT * FROM used_phones WHERE id = ?',id);
+  if(!p) throw notFound('Used phone');
+  return {...p,profit:p.status==='sold'&&p.sale_price!==null?money(p.sale_price-p.purchase_price-p.additional_cost):null};
+}
+function listUsedPhones({q='',status=''}={}) {
+  const term=String(q||'').trim();
+  return all(`SELECT * FROM used_phones WHERE (?='' OR status=?) AND (?='' OR
+    lower(brand || ' ' || model || ' ' || variant || ' ' || imei1 || ' ' || imei2 || ' ' || seller_name || ' ' || seller_phone) LIKE '%' || lower(?) || '%')
+    ORDER BY id DESC LIMIT 500`,status,status,term,term).map(p=>({...p,profit:p.status==='sold'&&p.sale_price!==null?money(p.sale_price-p.purchase_price-p.additional_cost):null}));
+}
+function saveUsedPhone(data,id=null,actor=null) {
+  const p={...data};
+  for(const k of ['brand','model','imei1','seller_name','purchase_date'])p[k]=String(p[k]??'').trim();
+  if(!p.brand||!p.model||!p.seller_name||!isDate(p.purchase_date))throw new AppError('Brand, model, seller name and a valid purchase date are required');
+  for(const k of ['imei1','imei2']){p[k]=String(p[k]||'').replace(/\s+/g,'');if(p[k]&&!/^\d{15}$/.test(p[k]))throw new AppError(`${k.toUpperCase()} must contain exactly 15 digits`);}
+  if(!p.imei1)throw new AppError('IMEI 1 is required');
+  if(p.imei2&&p.imei1===p.imei2)throw new AppError('IMEI 1 and IMEI 2 must be different');
+  const condition=String(p.condition||'good');
+  if(!['new','excellent','good','fair','poor','for_parts'].includes(condition))throw new AppError('Invalid device condition');
+  const purchase=money(p.purchase_price),extra=money(p.additional_cost);
+  if(purchase<0||extra<0)throw new AppError('Purchase price and additional costs cannot be negative');
+  const fields={brand:p.brand,model:p.model,variant:String(p.variant||'').trim(),color:String(p.color||'').trim(),
+    imei1:p.imei1,imei2:p.imei2,condition,seller_name:p.seller_name,seller_phone:String(p.seller_phone||'').trim(),
+    seller_address:String(p.seller_address||'').trim(),seller_id_type:String(p.seller_id_type||'').trim(),
+    seller_id_last4:String(p.seller_id_last4||'').replace(/\s/g,'').slice(-4),purchase_price:purchase,additional_cost:extra,
+    purchase_date:p.purchase_date,notes:String(p.notes||'').trim()};
+  if(id){const old=getUsedPhone(id);if(old.status==='sold')throw new AppError('Sold phone details are locked; sale records are retained');
+    const cols=Object.keys(fields);run(`UPDATE used_phones SET ${cols.map(k=>`${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,...cols.map(k=>fields[k]),now(),id);
+    audit(actor?.name,'used_phone.update',{id,imei1:fields.imei1});return getUsedPhone(id);}
+  const cols=Object.keys(fields);const r=run(`INSERT INTO used_phones (${cols.join(', ')}, created_by) VALUES (${cols.map(()=>'?').join(', ')}, ?)`,...cols.map(k=>fields[k]),actor?.id||null);
+  audit(actor?.name,'used_phone.purchase',{id:Number(r.lastInsertRowid),imei1:fields.imei1,purchase_price:purchase});return getUsedPhone(Number(r.lastInsertRowid));
+}
+function sellUsedPhone(id,{buyer_name='',buyer_phone='',sale_price,sale_date=localToday()}={},actor=null){
+  const p=getUsedPhone(id);if(p.status!=='available')throw new AppError('Only an available phone can be sold');
+  const price=money(sale_price);if(!(price>0))throw new AppError('Sale price must be greater than zero');
+  if(!isDate(sale_date))throw new AppError('A valid sale date is required');
+  run("UPDATE used_phones SET status='sold', buyer_name=?, buyer_phone=?, sale_price=?, sale_date=?, updated_at=? WHERE id=? AND status='available'",
+    String(buyer_name).trim(),String(buyer_phone).trim(),price,sale_date,now(),id);
+  audit(actor?.name,'used_phone.sale',{id,sale_price:price,profit:money(price-p.purchase_price-p.additional_cost)});return getUsedPhone(id);
+}
+
 // ---------------------------------------------------------------- appointments
 function listAppointments({ from = '', to = '' } = {}) {
   return all(`SELECT a.*, COALESCE(c.first_name || ' ' || c.last_name, a.name) AS customer_name, COALESCE(c.phone, a.phone) AS customer_phone
@@ -955,5 +999,6 @@ module.exports = {
   createInvoice, getInvoice, listInvoices, recordPayment, voidInvoice,
   listPOs, getPO, createPO, setPOStatus, receivePO, partsOrderList,
   listAppointments, bookAppointment, updateAppointment, clock, clockStatus,
+  listUsedPhones, getUsedPhone, saveUsedPhone, sellUsedPhone,
   report, dashboard, localToday, defaultSupplier,
 };
