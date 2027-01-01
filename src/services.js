@@ -570,7 +570,7 @@ function publicTicket(code) {
   const s = getSettings();
   return {
     number: full.number, status: full.status, statuses: s.ticket_statuses.filter((x) => x !== 'Cancelled'),
-    device: [full.brand, full.model].filter(Boolean).join(' ') || full.device_type, issue: full.issue,
+    device: [full.brand, full.model].filter(Boolean).join(' ') || full.device_type,
     estimate: full.estimate, due_date: full.due_date, created_at: full.created_at, updated_at: full.updated_at,
     updates: full.notes.filter((n) => n.type === 'diagnostic').map((n) => ({ body: n.body, at: n.created_at })),
     currency: s.currency,
