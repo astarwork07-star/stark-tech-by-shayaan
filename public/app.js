@@ -118,12 +118,12 @@ function renderLogin(name) {
 const NAV = [
   ['#/', 'Dashboard', 'tech'], ['#/tickets', 'Tickets', 'tech'], ['#/pos', 'Point of Sale', 'tech'], ['#/customers', 'Customers', 'tech'],
   ['#/invoices', 'Invoices', 'tech'], ['#/appointments', 'Appointments', 'tech'], ['#/inventory', 'Inventory', 'tech'],
-  ['#/prices', 'Repair Prices', 'tech'], ['#/purchase-orders', 'Purchase Orders', 'manager'], ['#/reports', 'Reports', 'manager'], ['#/settings', 'Settings', 'admin'],
+  ['#/prices', 'Repair Prices', 'tech'], ['#/used-phones', 'Used Phones', 'tech'], ['#/purchase-orders', 'Purchase Orders', 'manager'], ['#/reports', 'Reports', 'manager'], ['#/settings', 'Settings', 'admin'],
 ];
 const ROUTES = [
   [/^\/$/, pageDashboard], [/^\/tickets$/, pageTickets], [/^\/tickets\/new$/, pageNewTicket], [/^\/tickets\/(\d+)$/, pageTicket],
   [/^\/customers$/, pageCustomers], [/^\/customers\/(\d+)$/, pageCustomer], [/^\/inventory$/, pageInventory], [/^\/inventory\/(\d+)$/, pageItem],
-  [/^\/prices$/, pagePrices], [/^\/pos$/, pagePOS], [/^\/invoices$/, pageInvoices], [/^\/invoices\/(\d+)$/, pageInvoice],
+  [/^\/prices$/, pagePrices], [/^\/used-phones$/, pageUsedPhones], [/^\/pos$/, pagePOS], [/^\/invoices$/, pageInvoices], [/^\/invoices\/(\d+)$/, pageInvoice],
   [/^\/purchase-orders$/, pagePOs], [/^\/purchase-orders\/(\d+)$/, pagePO], [/^\/appointments$/, pageAppointments],
   [/^\/reports$/, pageReports], [/^\/settings(?:\/(\w+))?$/, pageSettings],
 ];
@@ -454,6 +454,41 @@ async function pageCustomer(el, id) {
   };
 }
 
+
+/* ---------------------------------------------------------------- used phone trading */
+async function pageUsedPhones(el) {
+  el.innerHTML=pageTop('Used Phone Buy / Sell',isRole('manager')?'<button class="btn primary" id="buy">+ Record purchase</button>':'')+
+    '<div class="grid g4" id="upstats" style="margin-bottom:14px"></div><div class="card"><div class="row"><input class="grow" id="upq" placeholder="Search model, IMEI, seller or phone…">'+sel('upstatus',[['','All statuses'],['available','Available'],['sold','Sold']],'')+'</div><div id="upresults" style="margin-top:12px"></div></div>';
+  const load=async()=>{const rows=await GET('/used-phones?q='+encodeURIComponent($('#upq').value)+'&status='+encodeURIComponent($('[name=upstatus]',el).value));
+    const allRows=await GET('/used-phones'),sold=allRows.filter(p=>p.status==='sold'),profit=sold.reduce((n,p)=>n+(Number(p.profit)||0),0);
+    $('#upstats').innerHTML='<div class="card stat"><div class="n">'+allRows.length+'</div><div class="l">Devices recorded</div></div><div class="card stat"><div class="n">'+allRows.filter(p=>p.status==='available').length+'</div><div class="l">Available stock</div></div><div class="card stat"><div class="n">'+sold.length+'</div><div class="l">Devices sold</div></div><div class="card stat '+(profit<0?'alert':'')+'"><div class="n">'+money(profit)+'</div><div class="l">Realised net profit</div></div>';
+    $('#upresults').innerHTML=rows.length?'<div class="table-wrap"><table><tr><th>Device / IMEI</th><th>Condition</th><th>Seller</th><th class="right">Purchase</th><th>Status</th><th class="right">Sale / Profit</th><th></th></tr>'+
+      rows.map(p=>'<tr><td><b>'+esc(p.brand)+' '+esc(p.model)+'</b><div class="small muted">'+esc(p.variant)+' '+esc(p.color)+'</div><div class="small mono muted">'+esc(p.imei1)+'</div></td><td>'+esc(p.condition.replace('_',' '))+'</td><td>'+esc(p.seller_name)+'<div class="small muted">'+esc(p.seller_phone)+'</div></td><td class="right">'+money(p.purchase_price)+'<div class="small muted">Extra: '+money(p.additional_cost)+'</div></td><td>'+(p.status==='sold'?'<span class="pill ok">Sold</span>':'<span class="pill warn">Available</span>')+'</td><td class="right">'+(p.status==='sold'?money(p.sale_price)+'<div class="small muted">Net: <b>'+money(p.profit)+'</b></div>':'—')+'</td><td class="right">'+(p.status==='available'&&isRole('manager')?'<button class="btn sm" data-edit="'+p.id+'">Edit</button> <button class="btn sm primary" data-sell="'+p.id+'">Sell</button>':'')+'</td></tr>').join('')+'</table></div>':'<div class="empty">No used phones match this search.</div>';
+    $('[data-edit]',el).forEach(b=>b.onclick=()=>usedPhoneForm(rows.find(p=>p.id==b.dataset.edit),load));
+    $('[data-sell]',el).forEach(b=>b.onclick=()=>sellUsedPhoneForm(rows.find(p=>p.id==b.dataset.sell),load));};
+  let timer;$('#upq').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,180);};$('[name=upstatus]',el).onchange=load;
+  if($('#buy'))$('#buy').onclick=()=>usedPhoneForm(null,load);await load();
+}
+function usedPhoneForm(p,reload){
+  const m=modal('<h2>'+(p?'Edit purchase record':'Record used phone purchase')+'</h2><form id="upform"><div class="grid g2">'+
+    field('Brand',inp('brand',p?.brand,'required autofocus'))+field('Model',inp('model',p?.model,'required'))+field('Variant / storage',inp('variant',p?.variant,'placeholder="8GB / 128GB"'))+field('Colour',inp('color',p?.color))+
+    field('IMEI 1 (15 digits)',inp('imei1',p?.imei1,'inputmode="numeric" minlength="15" maxlength="15" required'))+field('IMEI 2 (optional)',inp('imei2',p?.imei2,'inputmode="numeric" minlength="15" maxlength="15'))+
+    field('Condition',sel('condition',[['new','New / unused'],['excellent','Excellent'],['good','Good'],['fair','Fair'],['poor','Poor'],['for_parts','For parts']],p?.condition||'good'))+
+    field('Purchase date',inp('purchase_date',p?.purchase_date||today(),'type="date" required'))+field('Purchase price (₹)',inp('purchase_price',p?.purchase_price??'','type="number" min="0" step="0.01" required'))+
+    field('Repair / additional cost (₹)',inp('additional_cost',p?.additional_cost??0,'type="number" min="0" step="0.01'))+field('Seller name',inp('seller_name',p?.seller_name,'required'))+
+    field('Seller phone',inp('seller_phone',p?.seller_phone,'type="tel"'))+field('Seller address',inp('seller_address',p?.seller_address))+field('Seller ID type (optional)',inp('seller_id_type',p?.seller_id_type,'placeholder="e.g. Aadhaar / PAN"'))+
+    field('Last 4 digits only (optional)',inp('seller_id_last4',p?.seller_id_last4,'inputmode="numeric" maxlength="4'))+'</div>'+field('Notes / accessories / defects','<textarea name="notes">'+esc(p?.notes||'')+'</textarea>')+
+    '<p class="small muted">Store only the last four digits of seller identity documents. Verify seller identity and device ownership before purchase.</p><div class="row"><button class="btn primary">Save purchase</button><button type="button" class="btn" data-action="close-modal">Cancel</button></div></form>',{wide:true});
+  $('#upform',m).onsubmit=act(async e=>{const data=form(e.target);p?await PUT('/used-phones/'+p.id,data):await POST('/used-phones',data);closeModal();toast('Purchase record saved');reload();});
+}
+function sellUsedPhoneForm(p,reload){
+  const cost=Number(p.purchase_price)+Number(p.additional_cost);
+  const m=modal('<h2>Sell '+esc(p.brand)+' '+esc(p.model)+'</h2><p class="small muted">IMEI: <span class="mono">'+esc(p.imei1)+'</span> · Total cost basis: <b>'+money(cost)+'</b></p><form id="upsell"><div class="grid g2">'+
+    field('Buyer name',inp('buyer_name','','autofocus'))+field('Buyer phone',inp('buyer_phone','','type="tel"'))+field('Sale price (₹)',inp('sale_price','','type="number" min="0.01" step="0.01" required'))+
+    field('Sale date',inp('sale_date',today(),'type="date" required'))+'</div><div class="card" id="upprofit" style="margin-bottom:12px;box-shadow:none"><b>Estimated net profit: —</b></div><div class="row"><button class="btn primary">Confirm sale</button><button type="button" class="btn" data-action="close-modal">Cancel</button></div></form>');
+  const price=$('[name=sale_price]',m),preview=$('#upprofit',m);price.oninput=()=>{const v=Number(price.value);preview.innerHTML='<b>Estimated net profit: '+(price.value?money(v-cost):'—')+'</b>';};
+  $('#upsell',m).onsubmit=act(async e=>{await POST('/used-phones/'+p.id+'/sell',form(e.target));closeModal();toast('Sale recorded');reload();});
+}
 // ------------------------------------------------------------------ inventory
 async function pageInventory(el) {
   el.innerHTML = pageTop('Inventory', `${isRole('manager') ? '<button class="btn" id="imp">Import CSV</button><button class="btn" id="count">Stock count</button><button class="btn primary" id="new">+ New item</button>' : ''}`) + `
