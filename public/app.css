@@ -1,11 +1,11 @@
 [hidden] { display: none !important; }
 :root {
-  color-scheme: dark;
-  --bg: #080d1b; --panel: #111a2e; --ink: #eef4ff; --muted: #94a3b8; --line: #263653;
-  --brand: #2563eb; --brand-ink: #ffffff; --brand-soft: #172b52; --danger: #fb7185; --danger-soft: #3b1827;
-  --warn: #fbbf24; --warn-soft: #392b12; --ok: #34d399; --ok-soft: #10352d;
-  --radius: 12px; --shadow: 0 8px 28px rgba(0, 0, 0, .22);
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+  --bg: #fff9f2; --panel: #fff; --ink: #28211b; --muted: #81766b; --line: #f0e5d8;
+  --brand: #ed873c; --brand-ink: #fff; --brand-soft: #fff0e2; --brand-deep: #c96624;
+  --danger: #c84b43; --danger-soft: #fff0ee; --warn: #a66a19; --warn-soft: #fff5df; --ok: #23815b; --ok-soft: #e9f7ef;
+  --radius: 16px; --shadow: 0 8px 28px rgba(103,67,34,.07);
+  --font: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
