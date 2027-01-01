@@ -851,7 +851,7 @@ function saveUsedPhone(data,id=null,actor=null) {
   if(purchase<0||extra<0)throw new AppError('Purchase price and additional costs cannot be negative');
   const duplicate=get('SELECT id FROM used_phones WHERE (imei1 = ? OR imei2 = ? OR (? <> \'\' AND (imei1 = ? OR imei2 = ?))) AND id <> ?',p.imei1,p.imei1,p.imei2,p.imei2,p.imei2,id||0);
   if(duplicate)throw new AppError('This IMEI is already recorded on another device');
-  if(p.seller_id_last4 && !/^\\d{4}$/.test(String(p.seller_id_last4).replace(/\\s/g,'')))throw new AppError('Seller ID field must contain four digits only');
+  if(p.seller_id_last4 && !/^\d{4}$/.test(String(p.seller_id_last4).replace(/\s/g,'')))throw new AppError('Seller ID field must contain four digits only');
   const fields={brand:p.brand,model:p.model,variant:String(p.variant||'').trim(),color:String(p.color||'').trim(),
     imei1:p.imei1,imei2:p.imei2,condition,seller_name:p.seller_name,seller_phone:String(p.seller_phone||'').trim(),
     seller_address:String(p.seller_address||'').trim(),seller_id_type:String(p.seller_id_type||'').trim(),
