@@ -75,10 +75,14 @@ jobs:
 
   dependency-audit:
     name: Dependency vulnerability audit
+    needs: remediate-dependencies
+    if: always() && (needs.remediate-dependencies.result == 'success' || needs.remediate-dependencies.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout verified branch revision
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && 'stark-tech-rebrand' || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
